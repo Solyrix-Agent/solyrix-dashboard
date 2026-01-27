@@ -295,9 +295,7 @@ function DateRangePickerBtn({
 
   return (
     <div className="relative">
-      <button
-        className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-slate-200 bg-white hover:bg-slate-100 h-9 rounded-md px-3 gap-2 text-slate-600"
-        type="button"
+      <Button
         onClick={() => setIsOpen(!isOpen)}
       >
         <CalendarDays className="w-4 h-4 text-slate-500" />
@@ -308,7 +306,7 @@ function DateRangePickerBtn({
             )}`
             : "Select date range"}
         </span>
-      </button>
+      </Button>
       {isOpen && (
         <div className="absolute top-10 left-0 z-50 bg-white border border-slate-200 rounded-lg shadow-xl p-2 origin-top-left">
           <DateRange
@@ -554,28 +552,23 @@ export default function AnalyticsDashboardPage() {
                   maxDate={maxDate}
                 />
 
-                <button
-                  className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-slate-200 bg-white hover:bg-slate-100 h-9 px-2 gap-2 rounded-lg text-slate-600"
-                  type="button"
-                >
+                <Button>
                   <Filter className="w-4 h-4 text-slate-500" />
                   <div className="text-sm font-medium leading-normal text-slate-600">
                     Filter
                   </div>
-                </button>
+                </Button>
 
-                <button
-                  className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-slate-100 text-slate-500 h-9 rounded-md px-3"
+                <Button
                   onClick={() => setDateRange([minDate, maxDate])}
                 >
                   Reset
-                </button>
-                <button
-                  className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-slate-100 text-slate-500 h-9 rounded-md px-3"
+                </Button>
+                <Button
                   onClick={fetchCallLogs}
                 >
                   <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-                </button>
+                </Button>
               </div>
 
 

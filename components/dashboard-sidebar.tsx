@@ -71,7 +71,7 @@ export function DashboardSidebar() {
           <span className="text-sm font-semibold">Solyrix</span>
           <span className="text-xs text-muted-foreground">Pro Workspace</span>
         </div>
-      </div> 
+      </div>
 
       {/* ===== Navigation ===== */}
       <nav className="flex-1 flex flex-col gap-4 py-4">
@@ -87,11 +87,10 @@ export function DashboardSidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2  text-sm transition-colors duration-200 ${
-                    isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                  }`}
+                  className={`flex items-center gap-3 px-3 py-2  text-sm transition-colors duration-200 ${isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                    }`}
                   title={item.title}
                 >
                   <item.icon className="w-3.5 h-3.5" />

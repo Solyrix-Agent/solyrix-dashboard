@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { useToast } from "@/components/ui/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { FileText, Plus, File, Trash2 } from "lucide-react";
 
 // Types based on the API description
@@ -186,14 +187,14 @@ export default function KnowledgeBasePage() {
                         <FileText size={20} className="text-text-sub-600" />
                         <div className="text-sm font-medium leading-normal text-text-strong-950">Knowledge Base</div>
                       </div>
-                      <button
+                      <Button
                         type="button"
-                        className="inline-flex ml-2 h-8 items-center justify-center rounded-lg  border border-stroke-soft-200 p-1.5 hover:opacity-90 transition-opacity"
+                        className="ml-2 h-8 w-8 rounded-lg p-0"
                         onClick={handleUploadClick}
                         aria-label="Upload document"
                       >
                         <Plus size={16} className="text-text-sub-600" />
-                      </button>
+                      </Button>
 
                       <input
                         type="file"
@@ -270,12 +271,12 @@ export default function KnowledgeBasePage() {
                     </div>
                     <div className="flex space-x-2">
                       {/* Delete Button */}
-                      <button
-                        className="whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-white hover:bg-slate-100 hover:text-red-600 w-10 flex h-9 items-center justify-center text-text-sub-600"
+                      <Button
+                        className="w-10 h-9 hover:text-red-600 text-text-sub-600"
                         onClick={() => handleDelete(selectedDocId)}
                       >
                         <Trash2 size={18} className="text-text-sub-600" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
