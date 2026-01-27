@@ -6,7 +6,7 @@ import { toast as hotToast } from "react-hot-toast"
 type ToastOptions = {
   title?: React.ReactNode
   description?: React.ReactNode
-  variant?: "default" | "destructive"
+  variant?: "default" | "destructive" | "success" | "warning"
   duration?: number
 }
 
@@ -16,12 +16,12 @@ function renderContent(opts: ToastOptions) {
   return ""
 }
 
-function toast({ title, description, variant, duration }: ToastOptions) {
+function toast({ title, description, variant = "default", duration }: ToastOptions) {
   const content = renderContent({ title, description, variant })
   const baseStyle: React.CSSProperties = {
-    background: "var(--background)",
-    color: "var(--foreground)",
-    border: "1px solid var(--border)",
+    background: "hsl(var(--background))",
+    color: "hsl(var(--foreground))",
+    border: "1px solid hsl(var(--border))",
     borderRadius: "8px",
     padding: "12px",
     boxShadow: "none",
@@ -31,6 +31,14 @@ function toast({ title, description, variant, duration }: ToastOptions) {
   if (variant === "destructive") {
     baseStyle.background = "hsl(var(--destructive))"
     baseStyle.color = "hsl(var(--destructive-foreground))"
+    baseStyle.border = "1px solid rgba(0,0,0,0.06)"
+  } else if (variant === "success") {
+    baseStyle.background = "hsl(var(--success))"
+    baseStyle.color = "hsl(var(--success-foreground))"
+    baseStyle.border = "1px solid rgba(0,0,0,0.06)"
+  } else if (variant === "warning") {
+    baseStyle.background = "hsl(var(--warning))"
+    baseStyle.color = "hsl(var(--warning-foreground))"
     baseStyle.border = "1px solid rgba(0,0,0,0.06)"
   }
 
@@ -46,10 +54,17 @@ function toast({ title, description, variant, duration }: ToastOptions) {
       hotToast(renderContent({ ...opts }) || "", {
         id,
         duration: opts.duration ?? duration,
-        style: opts.variant === "destructive" ? { ...baseStyle, background: "hsl(var(--destructive))", color: "hsl(var(--destructive-foreground))" } : baseStyle,
+        style:
+          opts.variant === "destructive"
+            ? { ...baseStyle, background: "hsl(var(--destructive))", color: "hsl(var(--destructive-foreground))" }
+            : opts.variant === "success"
+            ? { ...baseStyle, background: "hsl(var(--success))", color: "hsl(var(--success-foreground))" }
+            : opts.variant === "warning"
+            ? { ...baseStyle, background: "hsl(var(--warning))", color: "hsl(var(--warning-foreground))" }
+            : baseStyle,
       }),
   }
-}
+} 
 
 function useToast() {
   // Keep a stable API but delegate to react-hot-toast

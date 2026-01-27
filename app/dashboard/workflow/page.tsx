@@ -91,6 +91,7 @@ export default function WorkflowPage() {
             description: `Workflow mode ${
               isActive ? "activated" : "deactivated"
             }`,
+            variant: "success",
           });
         } else {
           throw new Error(data.message || "Failed to update workflow mode");
@@ -165,6 +166,7 @@ export default function WorkflowPage() {
           toast({
             title: "Success",
             description: `"${workflowName}" is now the active workflow`,
+            variant: "success",
           });
         } else {
           throw new Error(data.message || "Failed to update workflow");

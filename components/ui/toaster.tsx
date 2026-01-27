@@ -10,9 +10,9 @@ export function Toaster() {
         // Default options for all toasts
         duration: 4000,
         style: {
-          background: "var(--background)",
-          color: "var(--foreground)",
-          border: "1px solid var(--border)",
+          background: "hsl(var(--background))",
+          color: "hsl(var(--foreground))",
+          border: "1px solid hsl(var(--border))",
           borderRadius: "8px",
           padding: "12px",
           boxShadow: "none",

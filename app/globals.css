@@ -48,6 +48,13 @@
     --accent-foreground: 240 40% 20%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
+
+    /* Success (light green) and Warning (orange) */
+    --success: 142 76.7% 73.1%;
+    --success-foreground: 150 10% 10%;
+    --warning: 27 95.9% 60.95%;
+    --warning-foreground: 29 100% 6%;
+
     --border: 240 40% 88%;
     --input: 240 40% 88%;
     --ring: 229 100% 66%;

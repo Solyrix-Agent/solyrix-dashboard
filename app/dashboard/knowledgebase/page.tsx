@@ -124,7 +124,7 @@ export default function KnowledgeBasePage() {
         const data = await res.json();
         // API may return { document: { id, documentId, ... } } or the document directly
         const uploaded = data.document || data;
-        toast({ title: "Success", description: `Uploaded (id: ${uploaded?.id ?? 'unknown'})` });
+        toast({ title: "Success", description: `Uploaded (id: ${uploaded?.id ?? 'unknown'})`, variant: "success" });
         // Add to local list if possible, else refetch
         if (uploaded?.id) {
           setDocuments(prev => [uploaded, ...prev]);
@@ -152,7 +152,7 @@ export default function KnowledgeBasePage() {
         }
       });
       if (res.ok) {
-        toast({ title: "Success", description: "Document deleted" });
+        toast({ title: "Success", description: "Document deleted", variant: "success" });
         setDocuments(prev => prev.filter(d => d.id !== id));
         if (selectedDocId === id) {
           setSelectedDocId(null);
