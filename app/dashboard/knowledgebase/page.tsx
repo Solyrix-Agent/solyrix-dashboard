@@ -232,7 +232,7 @@ export default function KnowledgeBasePage() {
                                   <File size={18} className="text-text-sub-600" />
                                 </span>
                                 <div className="text-sm font-medium leading-normal text-text-sub-600 truncate">
-                                  {doc.name || doc.filename || "Untitled"}
+                                  {selectedDoc?.id.substring(0, 80)}
                                 </div>
                               </div>
                             </li>
@@ -253,21 +253,9 @@ export default function KnowledgeBasePage() {
                     <div>
                       <div className="flex items-center">
                         <div className="text-lg font-medium leading-normal text-text-strong-950">
-                          {selectedDoc?.name || selectedDoc?.filename || "Untitled"}
+                          {selectedDoc?.id.substring(0, 80)}
                         </div>
                       </div>
-                      <div className="flex items-center space-x-1 mt-1">
-                        <div className="text-xs font-normal leading-none text-text-sub-600">
-                          ID: {selectedDoc?.id.substring(0, 8)}...
-                        </div>
-                        <div className="ml-4 flex items-center">
-                          <span className="mr-1 text-text-sub-600">•</span>
-                          <div className="text-xs font-normal leading-none ml-1 text-text-sub-600">
-                            Uploaded: {selectedDoc?.createdAt ? format(new Date(selectedDoc.createdAt), "MM/dd/yyyy HH:mm") : "Unknown"}
-                          </div>
-                        </div>
-                      </div>
-
                     </div>
                     <div className="flex space-x-2">
                       {/* Delete Button */}

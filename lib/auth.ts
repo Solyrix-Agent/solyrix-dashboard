@@ -11,7 +11,7 @@ export function useAuth() {
   useEffect(() => {
     // Check if we're in the browser
     if (typeof window !== "undefined") {
-      const storedToken = sessionStorage.getItem("authToken")
+      const storedToken = localStorage.getItem("authToken")
       setToken(storedToken)
       setIsLoading(false)
 
@@ -22,7 +22,7 @@ export function useAuth() {
   }, [router])
 
   const logout = () => {
-    sessionStorage.removeItem("authToken")
+    localStorage.removeItem("authToken")
     setToken(null)
     router.push("/")
   }
@@ -31,7 +31,7 @@ export function useAuth() {
 }
 
 export function getAuthHeaders() {
-  const token = sessionStorage.getItem("authToken")
+  const token = localStorage.getItem("authToken")
   return {
     Authorization: token ? `Bearer ${token}` : "",
     "Content-Type": "application/json",

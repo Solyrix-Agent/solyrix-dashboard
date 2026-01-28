@@ -1,9 +1,20 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Calendar, Layers, Plus } from 'lucide-react';
+import { Calendar, Layers, Plus, Phone } from 'lucide-react';
 import { CreateBatchCallModal } from '@/components/create-batch-call-modal';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/use-toast';
 
 const BATCH_DATA = [
     {
@@ -50,6 +61,69 @@ const BATCH_DATA = [
 
 export default function BatchCallPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isCallModalOpen, setIsCallModalOpen] = useState(false);
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+
+    const generateRoomName = () => {
+        return `room-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    };
+
+    const handleMakeCall = async () => {
+        if (!phoneNumber.trim()) {
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Please enter a phone number",
+            });
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const token = localStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found. Please log in.");
+            }
+
+            const roomname = generateRoomName();
+            const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/call`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    number: phoneNumber,
+                    roomname: roomname,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to make call');
+            }
+
+            toast({
+                title: "Call Initiated",
+                description: `Call to ${phoneNumber} has been initiated successfully.`,
+            });
+
+            setIsCallModalOpen(false);
+            setPhoneNumber('');
+        } catch (error) {
+            console.error('Call error:', error);
+            toast({
+                variant: "destructive",
+                title: "Call Failed",
+                description: error instanceof Error ? error.message : "Failed to initiate call",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     return (
         <div className="flex flex-col h-full w-full flex-1 rounded-md bg-white px-5 py-4 shadow-sm border border-slate-200">
@@ -70,6 +144,12 @@ export default function BatchCallPage() {
                             </Button>
                         </div>
                         <div className="flex flex-row gap-2">
+                            <Button
+                                onClick={() => setIsCallModalOpen(true)}
+                            >
+                                <Phone className="w-3.5 h-3.5 text-text-sub-600" />
+                                <span className="text-sm font-medium leading-normal text-text-sub-600">Test Call</span>
+                            </Button>
                             <Button
                                 onClick={() => setIsCreateModalOpen(true)}
                             >
@@ -92,9 +172,7 @@ export default function BatchCallPage() {
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Status</td>
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Est. Cost</td>
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Batch ID</td>
-                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Success Rate</td>
-                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Avg Sentiment</td>
-                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Actions</td>
+                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Completion Percentage</td>
                                 </tr>
                             </thead>
                             <tbody className="[&_tr:last-child]:border-0">
@@ -130,16 +208,6 @@ export default function BatchCallPage() {
                                         <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                                             <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.successRate}</div>
                                         </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="flex items-center">
-                                                <div className="relative flex h-full items-center">
-                                                    <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: data.sentiment === "Negative" ? 'var(--icon-error-base)' : data.sentiment === "Positive" ? 'var(--icon-success-base)' : 'var(--icon-information-base)' }} />
-                                                </div>
-                                                <div className="ml-2 flex flex-col justify-center">
-                                                    <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.sentiment}</div>
-                                                </div>
-                                            </div>
-                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -151,6 +219,44 @@ export default function BatchCallPage() {
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
             />
+
+            <Dialog open={isCallModalOpen} onOpenChange={setIsCallModalOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Make a Call</DialogTitle>
+                        <DialogDescription>
+                            Enter the phone number to initiate a call. Room name will be auto-generated.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="phoneNumber">Phone Number</Label>
+                            <Input
+                                id="phoneNumber"
+                                placeholder="+1234567890"
+                                value={phoneNumber}
+                                onChange={(e) => setPhoneNumber(e.target.value)}
+                                disabled={isLoading}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsCallModalOpen(false)}
+                            disabled={isLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleMakeCall}
+                            disabled={isLoading}
+                        >
+                            {isLoading ? 'Calling...' : 'Make Call'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div >
     );
 }

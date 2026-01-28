@@ -57,8 +57,8 @@ export function LoginForm() {
         throw new Error(data.message || "Authentication failed");
       }
 
-      // Store token in sessionStorage
-      sessionStorage.setItem("authToken", data.token);
+      // Store token in localStorage (persists across tabs and browser sessions)
+      localStorage.setItem("authToken", data.token);
 
       toast({
         title: "Login successful",

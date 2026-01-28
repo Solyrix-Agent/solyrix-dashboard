@@ -139,10 +139,6 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
                         </Button>
                         <div className="ml-3 inline-flex flex-col">
                             <div className="text-lg font-semibold leading-normal text-slate-900">Create a batch call</div>
-                            <div className="flex flex-row items-center gap-1">
-                                <Info className="w-3.5 h-3.5 text-slate-400" />
-                                <div className="text-xs font-normal leading-none text-slate-500">Batch call cost $0.005 per dial</div>
-                            </div>
                         </div>
                     </div>
 
@@ -290,20 +286,12 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
                                 <div className="mt-3 flex gap-3 rounded-xl bg-primary/5 border border-primary/10 p-3">
                                     <Info className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                                     <div className="flex flex-col">
-                                        <span className="text-sm text-slate-700">Concurrency allocated to batch calling: <strong>15</strong></span>
+                                        <span className="text-sm text-slate-700">Concurrency allocated to batch calling: <strong>1</strong></span>
                                         <a href="/billing" target="_blank" className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
                                             Purchase more concurrency
                                             <ArrowUpRight className="w-3.5 h-3.5" />
                                         </a>
                                     </div>
-                                </div>
-
-                                {/* Terms */}
-                                <div className="mt-6 flex flex-row gap-1 text-sm">
-                                    <span className="text-slate-400">You've read and agree with the</span>
-                                    <a href="https://www.retellai.com/legal/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                        Terms of service.
-                                    </a>
                                 </div>
                             </div>
 

@@ -345,49 +345,9 @@ export default function AnalyticsDashboardPage() {
     });
   });
 
-  // --- API Fetching ---
-  const fetchCallLogs = async () => {
-    setRefreshing(true);
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/roominfo`,
-        {
-          headers: getAuthHeaders(),
-        }
-      );
-      if (!response.ok) throw new Error("Failed to fetch room info");
-      const data = await response.json();
-      const mapped: RoomInfo[] = (
-        Array.isArray(data.data) ? data.data : []
-      ).map((item: any) => ({
-        id: item.id,
-        roomId: item.roomId,
-        roomName: item.roomName,
-        status: item.status || [],
-        starttime: item.starttime,
-        endtime: item.endtime,
-        from: item.from,
-        to: item.to,
-        duration: item.duration || 0,
-        campaignName: item.roomName ? item.roomName.split("_")[0] : undefined,
-      }));
-      setCallLogs(mapped);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load room info.",
-      });
-    } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-    }
-  };
-
+  // API removed - roominfo endpoint doesn't exist
   useEffect(() => {
-    fetchCallLogs();
-    const interval = setInterval(fetchCallLogs, 60 * 1000);
-    return () => clearInterval(interval);
+    setIsLoading(false);
   }, []);
 
   // --- Data processing ---
@@ -447,18 +407,16 @@ export default function AnalyticsDashboardPage() {
         const fromDigits = log.from.replace(/\D/g, "");
         const fromLast10 =
           fromDigits.length > 10 ? fromDigits.slice(-10) : fromDigits;
-        if (fromLast10 && fromLast10 !== "9240011600") {
+        if (fromLast10) {
           allNumbers.add(fromLast10);
         }
       }
 
       if (log.to) {
-        if (log.to !== "00919240011600") {
-          const toDigits = log.to.replace(/\D/g, "");
-          const toLast10 = toDigits.length > 10 ? toDigits.slice(-10) : toDigits;
-          if (toLast10 && toLast10 !== "9240011600") {
-            allNumbers.add(toLast10);
-          }
+        const toDigits = log.to.replace(/\D/g, "");
+        const toLast10 = toDigits.length > 10 ? toDigits.slice(-10) : toDigits;
+        if (toLast10) {
+          allNumbers.add(toLast10);
         }
       }
     });
@@ -506,7 +464,7 @@ export default function AnalyticsDashboardPage() {
   }, [filteredLogs]);
 
   const callDirectionStats = useMemo(() => {
-    const incoming = filteredLogs.filter(l => l.from && l.from.replace(/\D/g, "") !== "9240011600").length;
+    const incoming = filteredLogs.filter(l => l.from).length;
     const outgoing = filteredLogs.length - incoming;
     return [
       { name: "Incoming", value: incoming },
@@ -564,11 +522,7 @@ export default function AnalyticsDashboardPage() {
                 >
                   Reset
                 </Button>
-                <Button
-                  onClick={fetchCallLogs}
-                >
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-                </Button>
+
               </div>
 
 

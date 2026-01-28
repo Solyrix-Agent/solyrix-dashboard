@@ -2,12 +2,11 @@
 
 "use client";
 import { CreateAgentModal } from "@/components/create-agent-modal";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { getAuthHeaders } from "@/lib/auth";
 import { format } from "date-fns";
-import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { Trash2, Search, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -271,11 +270,6 @@ export default function WorkflowPage() {
   };
 
   const isEmpty = !loading && workflows.length === 0;
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const filteredWorkflows = workflows.filter((w) =>
-    (w.name || "").toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <div className="flex flex-col h-full w-full flex-1 rounded-md bg-white px-5 py-4 shadow-sm border border-slate-200">
@@ -287,41 +281,6 @@ export default function WorkflowPage() {
         </div>
         <div className="flex justify-end">
           <div className="flex justify-center gap-1">
-            <div className="mr-2 inline-flex h-9 w-[300px] flex-col items-start justify-end gap-1">
-              <div className="flex items-center justify-start gap-2 self-stretch rounded-lg border border-slate-200 bg-white py-2 pl-2.5 pr-2 focus-within:border-slate-900">
-                <div className="relative h-5 w-5">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <g id="search-2-line">
-                      <path
-                        id="Vector"
-                        d="M9.25 2.5C12.976 2.5 16 5.524 16 9.25C16 12.976 12.976 16 9.25 16C5.524 16 2.5 12.976 2.5 9.25C2.5 5.524 5.524 2.5 9.25 2.5ZM9.25 14.5C12.1502 14.5 14.5 12.1502 14.5 9.25C14.5 6.349 12.1502 4 9.25 4C6.349 4 4 6.349 4 9.25C4 12.1502 6.349 14.5 9.25 14.5ZM15.6137 14.5532L17.7355 16.6742L16.6742 17.7355L14.5532 15.6137L15.6137 14.5532Z"
-                        fill="#99A0AE"
-                      ></path>
-                    </g>
-                  </svg>
-                </div>
-                <input
-                  placeholder="Search..."
-                  className="shrink grow basis-0 bg-white text-sm font-normal leading-tight outline-none text-slate-400"
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="relative mr-2 inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white p-2 shadow hover:bg-slate-50">
-              <div className="flex cursor-pointer items-center justify-center px-1">
-                <div className="text-sm font-medium leading-tight text-slate-900">
-                  Import
-                </div>
-              </div>
-            </div>
             <button
               className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input h-9 px-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800"
               type="button"
@@ -368,14 +327,14 @@ export default function WorkflowPage() {
                   <td className="p-4"></td>
                 </tr>
               ))
-            ) : filteredWorkflows.length === 0 ? (
+            ) : workflows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-slate-500">
                   No agents found.
                 </td>
               </tr>
             ) : (
-              filteredWorkflows.map((workflow) => (
+              workflows.map((workflow) => (
                 <tr
                   key={workflow.id}
                   className="border-b transition-colors data-[state=selected]:bg-muted cursor-pointer hover:rounded-xl hover:bg-slate-50"
@@ -384,8 +343,7 @@ export default function WorkflowPage() {
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 text-sm font-normal leading-tight text-slate-900 h-[30px] px-4 py-1">
                     <div className="inline-flex h-10 items-center justify-start gap-3 py-2 pr-5">
                       <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-slate-50 border border-slate-200 text-slate-500">
-                        {/* Placeholder Icon */}
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+                        <AlertCircle size={20} />
                       </div>
                       <div className="line-clamp-1">
                         {workflow.name || "Untitled Workflow"}
