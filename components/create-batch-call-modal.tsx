@@ -1,12 +1,14 @@
 "use client";
 
 import { Button } from '@/components/ui/button';
+import { useToast } from "@/components/ui/use-toast";
 import { ArrowUpRight, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudUpload, DownloadCloud, FileSpreadsheet, Info, Minus, Plus, Trash2, Users, X } from 'lucide-react';
 import React, { useCallback, useRef, useState } from 'react';
 
 interface CreateBatchCallModalProps {
     isOpen: boolean;
     onClose: () => void;
+    onSuccess?: () => void;
 }
 
 interface CSVData {
@@ -16,11 +18,20 @@ interface CSVData {
     totalRows: number;
 }
 
-export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalProps) {
+export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatchCallModalProps) {
     const [csvData, setCsvData] = useState<CSVData | null>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [batchName, setBatchName] = useState('');
+    const [sendNow, setSendNow] = useState(true);
+    const [scheduleAt, setScheduleAt] = useState('');
+    const [timezone, setTimezone] = useState('UTC');
+    const [startTime, setStartTime] = useState('09:00');
+    const [endTime, setEndTime] = useState('17:00');
+    const [allowedDays, setAllowedDays] = useState<string[]>(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    const [concurrency, setConcurrency] = useState(1);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
 
     const parseCSV = useCallback((text: string, fileName: string) => {
         const lines = text.trim().split('\n');
@@ -114,6 +125,124 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
         }
     }, []);
 
+    const downloadTemplate = () => {
+        const headers = ['PhoneNumber', 'Name'];
+        const sampleRow = ['+1234567890', 'John Doe'];
+        const csvContent = [headers.join(','), sampleRow.join(',')].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'batch_call_template.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    };
+
+    const handleSend = async () => {
+        if (!csvData) return;
+        if (!batchName.trim()) {
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Please enter a batch name",
+            });
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const token = localStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found. Please log in.");
+            }
+
+            const toNumbers = csvData.rows.map(row => row[0]); // Taking first column for now
+
+            const payload = {
+                batchName: batchName,
+                fromNumber: "+1234567890", // Hardcoded per plan as UI was removed
+                toNumbers: toNumbers,
+                sendNow: sendNow,
+                scheduleAt: sendNow ? null : new Date(scheduleAt).toISOString(),
+                timezone: timezone,
+                allowedStart: startTime,
+                allowedEnd: endTime,
+                allowedWeekdays: allowedDays,
+                channelCount: concurrency,
+                cost: 0
+            };
+
+            const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/batch-calls`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || `Failed to create batch call: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            // If Send Now is checked, trigger the start API
+            if (sendNow && data.id) {
+                const startResponse = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/batch-calls/${data.id}/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                    },
+                });
+
+                if (!startResponse.ok) {
+                    const startError = await startResponse.json();
+                    console.error("Failed to start batch call:", startError);
+                    toast({
+                        variant: "warning", // Or destructive, but the batch WAS created
+                        title: "Batch Created but Failed to Start",
+                        description: startError.message || "The batch was created but could not be started immediately.",
+                    });
+                } else {
+                    toast({
+                        title: "Success",
+                        description: "Batch call created and started successfully",
+                    });
+                }
+            } else {
+                toast({
+                    title: "Success",
+                    description: "Batch call created successfully",
+                });
+            }
+
+            if (onSuccess) onSuccess();
+            onClose();
+            // Reset state
+            setBatchName('');
+            setCsvData(null);
+            setSendNow(true);
+            setScheduleAt('');
+            setConcurrency(1);
+        } catch (error) {
+            console.error("Error creating batch call:", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: error instanceof Error ? error.message : "Failed to create batch call",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -152,26 +281,16 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
                                 <input
                                     className="flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                                     placeholder="Enter batch name..."
+                                    value={batchName}
+                                    onChange={(e) => setBatchName(e.target.value)}
                                 />
-                            </div>
-
-                            {/* From Number */}
-                            <div className="w-full">
-                                <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">From number</label>
-                                <button
-                                    type="button"
-                                    className="flex h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                                >
-                                    <span>Select a number...</span>
-                                    <ChevronDown className="h-4 w-4 text-slate-400" />
-                                </button>
                             </div>
 
                             {/* Upload Recipients */}
                             <div className="w-full">
                                 <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">Upload Recipients</label>
                                 <div className="flex items-center justify-between mb-2">
-                                    <Button variant="outline" size="sm">
+                                    <Button variant="outline" size="sm" onClick={downloadTemplate}>
                                         <DownloadCloud className="w-4 h-4 mr-1.5" />
                                         Download the template
                                     </Button>
@@ -246,38 +365,131 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
                             {/* When to Send */}
                             <div className="w-full">
                                 <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">When to send the calls</label>
-                                <div className="flex flex-row gap-2">
-                                    <div className="flex-1 flex h-10 items-center justify-between rounded-lg border-2 border-primary bg-primary/5 px-3 cursor-pointer transition-colors">
-                                        <span className="text-sm font-medium text-slate-900">Send Now</span>
-                                        <CheckCircle className="w-5 h-5 text-primary" />
+                                <div className="flex flex-row gap-2 mb-3">
+                                    <div
+                                        onClick={() => setSendNow(true)}
+                                        className={`flex-1 flex h-10 items-center justify-between rounded-lg border px-3 cursor-pointer transition-colors ${sendNow
+                                            ? 'border-2 border-primary bg-primary/5'
+                                            : 'border-slate-200 bg-white hover:border-slate-300'
+                                            }`}
+                                    >
+                                        <span className={`text-sm font-medium ${sendNow ? 'text-slate-900' : 'text-slate-700'}`}>Send Now</span>
+                                        {sendNow && <CheckCircle className="w-5 h-5 text-primary" />}
                                     </div>
-                                    <div className="flex-1 flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 cursor-pointer hover:border-slate-300 transition-colors">
-                                        <span className="text-sm font-medium text-slate-700">Schedule</span>
-                                        <Clock className="w-5 h-5 text-slate-400" />
+                                    <div
+                                        onClick={() => setSendNow(false)}
+                                        className={`flex-1 flex h-10 items-center justify-between rounded-lg border px-3 cursor-pointer transition-colors ${!sendNow
+                                            ? 'border-2 border-primary bg-primary/5'
+                                            : 'border-slate-200 bg-white hover:border-slate-300'
+                                            }`}
+                                    >
+                                        <span className={`text-sm font-medium ${!sendNow ? 'text-slate-900' : 'text-slate-700'}`}>Schedule</span>
+                                        {!sendNow ? <CheckCircle className="w-5 h-5 text-primary" /> : <Clock className="w-5 h-5 text-slate-400" />}
                                     </div>
                                 </div>
+                                {!sendNow && (
+                                    <div className="grid grid-cols-2 gap-3 mb-2">
+                                        <div>
+                                            <label className="text-xs font-semibold text-slate-500 mb-1 block uppercase">Start Date & Time</label>
+                                            <input
+                                                type="datetime-local"
+                                                className="flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                                                value={scheduleAt}
+                                                onChange={(e) => setScheduleAt(e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-semibold text-slate-500 mb-1 block uppercase">Timezone</label>
+                                            <select
+                                                className="flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors appearance-none"
+                                                value={timezone}
+                                                onChange={(e) => setTimezone(e.target.value)}
+                                            >
+                                                <option value="UTC">UTC</option>
+                                                <option value="America/New_York">Eastern Time (US & Canada)</option>
+                                                <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
+                                                <option value="Europe/London">London</option>
+                                                <option value="Asia/Kolkata">India Standard Time</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* When Calls Can Run */}
-                            <div className="flex w-full flex-row items-center justify-between">
-                                <span className="text-sm font-medium text-slate-900">When Calls Can Run</span>
-                                <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 cursor-pointer hover:bg-slate-200 transition-colors">
-                                    <Clock className="w-3.5 h-3.5 text-slate-500" />
-                                    <span className="text-xs font-medium text-slate-600">00:00-23:59, Mon-Sun</span>
-                                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                            <div className="w-full">
+                                <label className="text-sm font-medium leading-normal text-slate-900 mb-2 block">Operational Window</label>
+                                <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-xs font-semibold text-slate-500 mb-1.5 block">START TIME</label>
+                                            <div className="relative">
+                                                <Clock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                                <input
+                                                    type="time"
+                                                    value={startTime}
+                                                    onChange={(e) => setStartTime(e.target.value)}
+                                                    className="pl-9 flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-xs font-semibold text-slate-500 mb-1.5 block">END TIME</label>
+                                            <div className="relative">
+                                                <Clock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                                <input
+                                                    type="time"
+                                                    value={endTime}
+                                                    onChange={(e) => setEndTime(e.target.value)}
+                                                    className="pl-9 flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="text-xs font-semibold text-slate-500 mb-2 block">ACTIVE DAYS</label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                                                <button
+                                                    key={day}
+                                                    onClick={() => {
+                                                        if (allowedDays.includes(day)) {
+                                                            if (allowedDays.length > 1) setAllowedDays(allowedDays.filter(d => d !== day));
+                                                        } else {
+                                                            setAllowedDays([...allowedDays, day]);
+                                                        }
+                                                    }}
+                                                    className={`h-9 min-w-[40px] px-2 rounded-lg text-xs font-semibold transition-all ${allowedDays.includes(day)
+                                                        ? 'bg-primary text-white shadow-sm ring-2 ring-primary ring-offset-1'
+                                                        : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                                                        }`}
+                                                >
+                                                    {day}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             {/* Reserved Concurrency */}
                             <div className="w-full">
-                                <label className="text-sm font-medium leading-normal text-slate-900 mb-1 block">Reserved Concurrency for Other Calls</label>
-                                <p className="text-sm text-slate-500 mb-2">Number of concurrency reserved for all other calls, such as inbound calls.</p>
+                                <label className="text-sm font-medium leading-normal text-slate-900 mb-1 block">Concurrent Calls</label>
+                                <p className="text-sm text-slate-500 mb-2">Max number of simultaneous calls to place.</p>
                                 <div className="flex flex-row items-center justify-between rounded-lg border border-slate-200 bg-white p-2">
-                                    <button className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors">
+                                    <button
+                                        className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors disabled:opacity-50"
+                                        onClick={() => setConcurrency(Math.max(1, concurrency - 1))}
+                                        disabled={concurrency <= 1}
+                                    >
                                         <Minus className="w-4 h-4 text-slate-500" />
                                     </button>
-                                    <span className="text-sm font-semibold text-slate-900 select-none">5</span>
-                                    <button className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors">
+                                    <span className="text-sm font-semibold text-slate-900 select-none min-w-[20px] text-center">{concurrency}</span>
+                                    <button
+                                        className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors"
+                                        onClick={() => setConcurrency(concurrency + 1)}
+                                    >
                                         <Plus className="w-4 h-4 text-slate-500" />
                                     </button>
                                 </div>
@@ -286,22 +498,19 @@ export function CreateBatchCallModal({ isOpen, onClose }: CreateBatchCallModalPr
                                 <div className="mt-3 flex gap-3 rounded-xl bg-primary/5 border border-primary/10 p-3">
                                     <Info className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                                     <div className="flex flex-col">
-                                        <span className="text-sm text-slate-700">Concurrency allocated to batch calling: <strong>1</strong></span>
-                                        <a href="/billing" target="_blank" className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-                                            Purchase more concurrency
-                                            <ArrowUpRight className="w-3.5 h-3.5" />
-                                        </a>
+                                        <span className="text-sm text-slate-700">Estimated duration: <strong>{csvData ? Math.ceil(csvData.totalRows / concurrency) : '-'} min</strong></span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Action Buttons */}
                             <div className="flex w-full justify-end gap-3 pt-2">
-                                <Button variant="outline">
-                                    Save as draft
-                                </Button>
-                                <Button disabled={!csvData} className="min-w-[85px]">
-                                    Send
+                                <Button
+                                    disabled={!csvData || !batchName.trim() || isLoading}
+                                    className="min-w-[85px]"
+                                    onClick={handleSend}
+                                >
+                                    {isLoading ? 'Sending...' : 'Send'}
                                 </Button>
                             </div>
                         </div>

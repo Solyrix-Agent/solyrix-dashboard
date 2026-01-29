@@ -24,7 +24,7 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
   return (
     <div className="mb-2">
       <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
-        <div className="flex items-center justify-between w-full py-2 px-2 hover:bg-muted/50 rounded-md transition-colors group">
+        <div className="flex items-center justify-between w-full py-2 px-2 bg-muted/50 rounded-md transition-colors group">
           <div className="flex items-center gap-3">
             {icon}
             <div className="text-sm font-medium text-foreground">

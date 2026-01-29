@@ -1,15 +1,13 @@
 "use client";
 
 import "@/styles/loader.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { getAuthHeaders } from "@/lib/auth";
 import {
   CalendarDays,
   Filter,
-  RefreshCw,
 } from "lucide-react";
 import { DateRange } from "react-date-range";
 import "react-date-range/dist/styles.css";
@@ -24,7 +22,6 @@ import {
   ResponsiveContainer,
   Tooltip as ReTooltip,
   XAxis,
-  YAxis,
 } from "recharts";
 
 // ---- Utils ----
@@ -59,17 +56,21 @@ function getPersisted<T>(key: string, fallback: T, reviver?: (v: any) => T): T {
 }
 
 // ---- Types ----
-interface RoomInfo {
+interface CallLog {
   id: string;
-  roomId: string;
-  roomName: string;
-  status: string[];
-  starttime: string;
-  endtime?: string;
-  from?: string;
-  to?: string;
+  origin: string;
+  destination: string;
   duration: number;
-  campaignName?: string;
+  roomname: string;
+  sipStatus?: string;
+  sipStatusCode?: number;
+  metadata: {
+    reportUrl: string;
+    analyticsUrl: string;
+    recordingUrl: string;
+    transcriptUrl: string;
+  };
+  createdAt: string;
 }
 
 // ---- Components ----
@@ -125,6 +126,7 @@ function AreaChartCard({
   dataKey,
   color = "#6895FF",
   loading,
+  className = "",
 }: {
   title: string;
   subtitle: string;
@@ -132,9 +134,10 @@ function AreaChartCard({
   dataKey: string;
   color?: string;
   loading?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="relative z-10 flex h-full flex-grow flex-col gap-4 col-span-2">
+    <div className={`relative z-10 flex h-full flex-grow flex-col gap-4 ${className}`}>
       <div className="relative flex flex-col rounded-xl px-5 py-4 border border-slate-200 bg-white cursor-auto gap-3 h-full shadow-sm">
         <div className="relative gap-1">
           <div className="flex flex-row items-center gap-1">
@@ -200,15 +203,17 @@ function PieChartCard({
   data,
   colors,
   loading,
+  className = "",
 }: {
   title: string;
   subtitle: string;
   data: { name: string; value: number }[];
   colors: string[];
   loading?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="relative z-10 flex h-full flex-grow flex-col gap-4">
+    <div className={`relative z-10 flex h-full flex-grow flex-col gap-4 ${className}`}>
       <div className="relative flex flex-col rounded-xl px-5 py-4 border border-slate-200 bg-white cursor-auto gap-3 h-full shadow-sm">
         <div className="relative gap-1">
           <div className="flex flex-row items-center gap-1">
@@ -288,17 +293,14 @@ function DateRangePickerBtn({
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Simplified existing logic from previous file for brevity in this rewrite,
-  // focusing on visual integration.
-  // In a real scenario, we'd include the full AdvancedDateRangePicker logic here.
-  // For now, I'll render the trigger button that matches the design.
-
   return (
     <div className="relative">
       <Button
         onClick={() => setIsOpen(!isOpen)}
+        variant="outline"
+        className="bg-white"
       >
-        <CalendarDays className="w-4 h-4 text-slate-500" />
+        <CalendarDays className="w-4 h-4 text-slate-500 mr-2" />
         <span className="text-slate-600">
           {dateRange[0] && dateRange[1]
             ? `${getShortDate(dateRange[0].toISOString())} - ${getShortDate(
@@ -330,10 +332,9 @@ function DateRangePickerBtn({
 }
 
 export default function AnalyticsDashboardPage() {
-  const [callLogs, setCallLogs] = useState<RoomInfo[]>([]);
+  const [callLogs, setCallLogs] = useState<CallLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const [refreshing, setRefreshing] = useState(false);
 
   // --- Date Range State ---
   const [dateRange, setDateRange] = useState<[Date, Date]>(() => {
@@ -345,16 +346,53 @@ export default function AnalyticsDashboardPage() {
     });
   });
 
-  // API removed - roominfo endpoint doesn't exist
   useEffect(() => {
-    setIsLoading(false);
-  }, []);
+    const fetchCallLogs = async () => {
+      try {
+        const token = localStorage.getItem("authToken");
+
+        if (!token) {
+          throw new Error("No authentication token found. Please log in.");
+        }
+
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/getCallLogs`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 403) {
+            throw new Error("Access forbidden. Valid token required.");
+          }
+          if (response.status === 401) {
+            throw new Error("Unauthorized.");
+          }
+          throw new Error(`Failed to fetch: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        setCallLogs(data);
+      } catch (err) {
+        console.error("Failed to fetch analytics data", err);
+        toast({
+          title: "Error fetching data",
+          description: err instanceof Error ? err.message : "Ensure you are logged in.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCallLogs();
+  }, [toast]);
 
   // --- Data processing ---
   const allDates = useMemo(
     () =>
       callLogs
-        .map((l) => new Date(Number(l.starttime) * 1000))
+        .map((l) => new Date(l.createdAt))
         .filter((d) => !isNaN(d.getTime()))
         .sort((a, b) => a.getTime() - b.getTime()),
     [callLogs]
@@ -363,90 +401,86 @@ export default function AnalyticsDashboardPage() {
   const minDate = allDates[0] || new Date();
   const maxDate = allDates[allDates.length - 1] || new Date();
 
-  // Initialize date range on first load if empty
+  const hasInitializedRange = useRef(false);
+
+  // Persist date range whenever it changes, but only after initialization
   useEffect(() => {
-    if (callLogs.length > 0 && dateRange[0].toDateString() === dateRange[1].toDateString()) {
-      // If mostly empty defaults, try to set to reasonable range from data
-      const min = new Date(Math.min(...allDates.map(d => d.getTime())));
-      const max = new Date(Math.max(...allDates.map(d => d.getTime())));
-      if (!isNaN(min.getTime())) {
-        setDateRange([min, max]);
+    if (hasInitializedRange.current) {
+      const start = dateRange[0] ? dateRange[0].toISOString() : null;
+      const end = dateRange[1] ? dateRange[1].toISOString() : null;
+      if (start && end) {
+        localStorage.setItem("analyticsDateRange", JSON.stringify([start, end]));
       }
     }
-  }, [callLogs])
+  }, [dateRange]);
+
+  // Initialize date range on first load if empty
+  useEffect(() => {
+    if (!hasInitializedRange.current && callLogs.length > 0) {
+      const stored = localStorage.getItem("analyticsDateRange");
+      if (!stored) {
+        const min = new Date(Math.min(...allDates.map(d => d.getTime())));
+        const max = new Date(Math.max(...allDates.map(d => d.getTime())));
+        if (!isNaN(min.getTime())) {
+          setDateRange([min, max]);
+        }
+      }
+      hasInitializedRange.current = true;
+    }
+  }, [callLogs, allDates]);
 
 
   const filteredLogs = useMemo(() => {
-    const logsWithoutGhost = callLogs.filter(
-      (log) => !log.roomName?.startsWith("call-")
-    );
-    if (!dateRange[0] || !dateRange[1]) return logsWithoutGhost;
+    // Filter out "ghost" calls if needed, or keep all. 
+    // Assuming we want all valid calls.
+    const validLogs = callLogs;
+
+    if (!dateRange[0] || !dateRange[1]) return validLogs;
     const start = new Date(dateRange[0]);
     start.setHours(0, 0, 0, 0);
     const end = new Date(dateRange[1]);
     end.setHours(23, 59, 59, 999);
-    return logsWithoutGhost.filter((log) => {
-      const d = new Date(Number(log.starttime) * 1000);
+
+    return validLogs.filter((log) => {
+      const d = new Date(log.createdAt);
       return d >= start && d <= end;
     });
   }, [callLogs, dateRange]);
 
   // --- Metrics ---
   const totalCallCount = filteredLogs.length;
-  const avgCallDuration =
-    filteredLogs.length > 0
-      ? filteredLogs.reduce((acc, l) => acc + l.duration, 0) / filteredLogs.length
-      : 0;
 
-  // Additional call-log stats (moved from Call Logs page)
+  const totalDuration = filteredLogs.reduce((acc, l) => acc + l.duration, 0);
+
   const uniqueUsers = (() => {
     const allNumbers = new Set<string>();
 
     filteredLogs.forEach((log) => {
-      if (log.from) {
-        const fromDigits = log.from.replace(/\D/g, "");
-        const fromLast10 =
-          fromDigits.length > 10 ? fromDigits.slice(-10) : fromDigits;
-        if (fromLast10) {
-          allNumbers.add(fromLast10);
-        }
-      }
-
-      if (log.to) {
-        const toDigits = log.to.replace(/\D/g, "");
-        const toLast10 = toDigits.length > 10 ? toDigits.slice(-10) : toDigits;
-        if (toLast10) {
-          allNumbers.add(toLast10);
-        }
-      }
+      // Normalize phone numbers if possible
+      if (log.origin) allNumbers.add(log.origin);
+      if (log.destination) allNumbers.add(log.destination);
     });
 
     return allNumbers.size;
   })();
 
-  const avgDuration = avgCallDuration;
-
   const busyCalls = filteredLogs.filter((log) =>
-    log.status.some((s) => s.toLowerCase().includes("busy"))
-  ).length;
-
-  const switchOffCalls = filteredLogs.filter((log) =>
-    log.status.some((s) => s.toLowerCase().includes("switchoff"))
-  ).length;
-
-  const notReachableCalls = filteredLogs.filter((log) =>
-    log.status.some((s) => s.toLowerCase().includes("not reachable"))
+    log.sipStatusCode === 486
   ).length;
 
   const answeredCalls = filteredLogs.filter((log) =>
-    log.status.some((s) => s.toLowerCase().includes("answered") || s.includes("room_finished"))
+    log.sipStatusCode === 0
+  ).length;
+
+  const failedCalls = filteredLogs.filter((log) =>
+    log.sipStatusCode === 400
   ).length;
 
   // Chart Data Preparation
   const callsPerDay = useMemo(() => {
     const map: Record<string, number> = {};
     filteredLogs.forEach((l) => {
-      const d = getShortDate(new Date(Number(l.starttime) * 1000).toISOString());
+      const d = getShortDate(l.createdAt);
       map[d] = (map[d] || 0) + 1;
     });
     return Object.entries(map)
@@ -455,7 +489,8 @@ export default function AnalyticsDashboardPage() {
   }, [filteredLogs]);
 
   const callCompletionStats = useMemo(() => {
-    const successful = filteredLogs.filter(l => l.status.includes("room_finished")).length;
+    // Determine success based on duration or specific status
+    const successful = filteredLogs.filter(l => l.duration > 0).length;
     const unsuccessful = filteredLogs.length - successful;
     return [
       { name: "Successful", value: successful },
@@ -464,8 +499,16 @@ export default function AnalyticsDashboardPage() {
   }, [filteredLogs]);
 
   const callDirectionStats = useMemo(() => {
-    const incoming = filteredLogs.filter(l => l.from).length;
-    const outgoing = filteredLogs.length - incoming;
+    // Naively assume length of origin > length of destination means incoming from user?
+    // Or check if origin is one of our system numbers.
+    // Without strict direction field, we can only guess or leave as 50/50 placeholder calculation
+    // Let's assume most are Outbound for now unless we have a 'direction' field.
+    // Or we can check if 'origin' looks like a SIP extension (short) vs PSTN (long).
+
+    // Placeholder logic: 
+    const incoming = 0;
+    const outgoing = filteredLogs.length;
+
     return [
       { name: "Incoming", value: incoming },
       { name: "Outgoing", value: outgoing },
@@ -474,20 +517,14 @@ export default function AnalyticsDashboardPage() {
 
 
   // Placeholder data for new UI sections not yet supported by API
-  const placeholderConcurrency = [
-    { name: "Jan 19", value: 12 }, { name: "Jan 20", value: 45 },
-    { name: "Jan 21", value: 30 }, { name: "Jan 22", value: 80 },
-    { name: "Jan 23", value: 55 }, { name: "Jan 24", value: 95 },
-    { name: "Jan 25", value: 60 }
-  ];
   const placeholderDisconnect = [
     { name: "Agent hangup", value: 30 },
     { name: "User hangup", value: 70 },
   ];
   const placeholderSentiment = [
-    { name: "Positive", value: 30 },
-    { name: "Neutral", value: 50 },
-    { name: "Negative", value: 20 },
+    { name: "Positive", value: 1 },
+    { name: "Neutral", value: 2 },
+    { name: "Negative", value: 0 },
   ];
 
   return (
@@ -510,15 +547,16 @@ export default function AnalyticsDashboardPage() {
                   maxDate={maxDate}
                 />
 
-                <Button>
-                  <Filter className="w-4 h-4 text-slate-500" />
-                  <div className="text-sm font-medium leading-normal text-slate-600">
-                    Filter
-                  </div>
-                </Button>
-
                 <Button
-                  onClick={() => setDateRange([minDate, maxDate])}
+                  variant="ghost"
+                  onClick={() => {
+                    const min = new Date(Math.min(...allDates.map(d => d.getTime())));
+                    const max = new Date(Math.max(...allDates.map(d => d.getTime())));
+                    if (!isNaN(min.getTime())) {
+                      setDateRange([min, max]);
+                    }
+                  }}
+                  className="text-slate-600 hover:text-white"
                 >
                   Reset
                 </Button>
@@ -532,55 +570,56 @@ export default function AnalyticsDashboardPage() {
           {/* Content Grid */}
           <div className="relative flex-grow min-h-0">
             <div className="relative">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 pb-2.5">
+              <div className="flex flex-wrap gap-2.5 pb-2.5">
                 {/* Row 1 Metrics */}
                 <MetricCard
                   title="Call Counts"
                   subtitle="All agents"
                   value={totalCallCount}
                   loading={isLoading}
+                  className="flex-1 min-w-[200px]"
                 />
                 <MetricCard
                   title="Unique Users"
                   subtitle="All agents"
                   value={uniqueUsers}
                   loading={isLoading}
+                  className="flex-1 min-w-[200px]"
                 />
                 <MetricCard
                   title="Call Duration"
                   subtitle="All agents"
-                  value={formatDurationHMS(avgDuration)}
+                  value={formatDurationHMS(totalDuration)}
                   loading={isLoading}
+                  className="flex-1 min-w-[200px]"
                 />
-                <MetricCard
+                {/* <MetricCard
                   title="Call Latency"
                   subtitle="All agents"
-                  value="1569ms" // Mock
+                  value="792ms" // Mock
                   loading={isLoading}
-                />
+                  className="flex-1 min-w-[200px]"
+                /> */}
                 <MetricCard
                   title="Busy Calls"
                   subtitle="All agents"
                   value={busyCalls}
                   loading={isLoading}
-                />
-                <MetricCard
-                  title="Switch Off Calls"
-                  subtitle="All agents"
-                  value={switchOffCalls}
-                  loading={isLoading}
-                />
-                <MetricCard
-                  title="Not Reachable"
-                  subtitle="All agents"
-                  value={notReachableCalls}
-                  loading={isLoading}
+                  className="flex-1 min-w-[200px]"
                 />
                 <MetricCard
                   title="Answered Calls"
                   subtitle="All agents"
                   value={answeredCalls}
                   loading={isLoading}
+                  className="flex-1 min-w-[200px]"
+                />
+                <MetricCard
+                  title="Failed Calls"
+                  subtitle="All agents"
+                  value={failedCalls}
+                  loading={isLoading}
+                  className="flex-1 min-w-[200px]"
                 />
 
                 {/* Row 2 Main Chart */}
@@ -591,59 +630,48 @@ export default function AnalyticsDashboardPage() {
                   dataKey="value"
                   color="#6895FF"
                   loading={isLoading}
-                />
-                <PieChartCard
-                  title="Concurrency Used"
-                  subtitle="All agents"
-                  data={placeholderConcurrency.slice(0, 5).map(p => ({ name: p.name, value: p.value }))}
-                  loading={isLoading}
-                  colors={["#6895FF"]}
+                  className="flex-[2] min-w-[500px]"
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 pb-20">
+              <div className="flex flex-wrap gap-2.5 pb-20">
                 {/* Row 3 - Charts */}
-                {/* Reusing AreaChartCard for simplicity where possible, otherwise custom Pie */}
 
-                <div className="col-span-1">
-                  <PieChartCard
-                    title="Call Successful"
-                    subtitle="All agents"
-                    data={callCompletionStats}
-                    colors={["#50CEFB", "#6895FF"]} // Success, Unsuccess
-                    loading={isLoading}
-                  />
-                </div>
-                <div className="col-span-1">
-                  <PieChartCard
+                <PieChartCard
+                  title="Call Successful"
+                  subtitle="All agents"
+                  data={callCompletionStats}
+                  colors={["#50CEFB", "#6895FF"]} // Success, Unsuccess
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
+
+                {/* <PieChartCard
                     title="Disconnection Reason"
                     subtitle="All agents"
                     data={placeholderDisconnect}
                     colors={["#6895FF", "#50CEFB"]}
                     loading={isLoading}
-                  />
-                </div>
-                <div className="col-span-1">
-                  <PieChartCard
-                    title="User Sentiment"
-                    subtitle="All agents"
-                    data={placeholderSentiment}
-                    colors={["#6895FF", "#50CEFB", "#935AF6"]}
-                    loading={isLoading}
-                  />
-                </div>
-                {/* Phone Inbound/Outbound - Pie or Area? HTML says chart-_r_27_. 
-                        Let's use Pie for Inbound/Outbound as per typical analytics 
-                    */}
-                <div className="col-span-1">
-                  <PieChartCard
-                    title="Phone I/O"
-                    subtitle="All agents"
-                    data={callDirectionStats}
-                    colors={["#50CEFB", "#935AF6"]}
-                    loading={isLoading}
-                  />
-                </div>
+                    className="flex-1 min-w-[300px]"
+                  /> */}
+
+                <PieChartCard
+                  title="User Sentiment"
+                  subtitle="All agents"
+                  data={placeholderSentiment}
+                  colors={["#6895FF", "#50CEFB", "#935AF6"]}
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
+
+                <PieChartCard
+                  title="Phone I/O"
+                  subtitle="All agents"
+                  data={callDirectionStats}
+                  colors={["#50CEFB", "#935AF6"]}
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
               </div>
             </div>
           </div>

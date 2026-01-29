@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, Layers, Plus, Phone } from 'lucide-react';
 import { CreateBatchCallModal } from '@/components/create-batch-call-modal';
 import { Button } from '@/components/ui/button';
@@ -16,55 +16,85 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 
-const BATCH_DATA = [
-    {
-        batchName: "Outreach Campaign Jan",
-        time: "2026-01-26 13:10:35 IST",
-        totalCalls: 120,
-        status: "completed",
-        cost: "$12.50",
-        id: "batch_84797baa37f513794aef3460053",
-        successRate: "85%",
-        sentiment: "Positive",
-    },
-    {
-        batchName: "Followup Batch A",
-        time: "2026-01-26 08:36:43 IST",
-        totalCalls: 45,
-        status: "processing",
-        cost: "$4.10",
-        id: "batch_ab260f81c82766c878929825558",
-        successRate: "PENDING",
-        sentiment: "Neutral",
-    },
-    {
-        batchName: "Cold Leads Q1",
-        time: "2026-01-26 07:54:58 IST",
-        totalCalls: 300,
-        status: "completed",
-        cost: "$28.30",
-        id: "batch_70f44239dc2585916767c1d6803",
-        successRate: "42%",
-        sentiment: "Negative",
-    },
-    {
-        batchName: "Survey Batch 2",
-        time: "2026-01-24 19:40:01 IST",
-        totalCalls: 88,
-        status: "completed",
-        cost: "$8.90",
-        id: "batch_f7e03ba9c38cc1b9b916708287c",
-        successRate: "91%",
-        sentiment: "Positive",
-    }
-];
+interface BatchCall {
+    id: string;
+    batchName: string;
+    callCount: number;
+    fromNumber: string;
+    toNumbers: string[];
+    status: string;
+    cost: number;
+    channelCount: number;
+    completionPercentage: number;
+    initiatedBy: string;
+    sendNow: boolean;
+    scheduleType: string | null;
+    scheduleAt: string | null;
+    cron: string | null;
+    timezone: string;
+    allowedStart: string;
+    allowedEnd: string;
+    allowedWeekdays: string[];
+    nextRunAt: string | null;
+    startedAt: string | null;
+    completedAt: string | null;
+    createdAt: string;
+}
 
 export default function BatchCallPage() {
+    const [batchCalls, setBatchCalls] = useState<BatchCall[]>([]);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isCallModalOpen, setIsCallModalOpen] = useState(false);
     const [phoneNumber, setPhoneNumber] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false); // Used for action buttons (create/call)
+    const [isFetching, setIsFetching] = useState(true); // Used for initial data load
+    const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
+
+    const fetchBatchCalls = async () => {
+        try {
+            const token = localStorage.getItem("authToken");
+            if (!token) {
+                throw new Error("No authentication token found. Please log in.");
+            }
+
+            const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/batch-calls`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch batch calls: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setBatchCalls(data);
+        } catch (err) {
+            console.error("Error fetching batch calls:", err);
+            setError(err instanceof Error ? err.message : "An error occurred");
+            // Optional: set empty list or keep previous state
+        } finally {
+            setIsFetching(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchBatchCalls();
+    }, []);
+
+    const formatDate = (dateString: string) => {
+        if (!dateString) return '-';
+        const date = new Date(dateString);
+        return date.toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        });
+    };
 
     const generateRoomName = () => {
         return `room-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -172,44 +202,58 @@ export default function BatchCallPage() {
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Status</td>
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Est. Cost</td>
                                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Batch ID</td>
-                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Completion Percentage</td>
+                                    <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">Completion %</td>
                                 </tr>
                             </thead>
                             <tbody className="[&_tr:last-child]:border-0">
-                                {BATCH_DATA.map((data, index) => (
-                                    <tr key={index} className="border-b transition-colors data-[state=selected]:bg-muted group cursor-pointer hover:bg-white">
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.batchName}</div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.time}</div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.totalCalls}</div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="flex items-center">
-                                                <div className="relative flex h-full items-center">
-                                                    <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: data.status === "processing" ? 'var(--icon-information-base)' : 'var(--icon-success-base)' }} />
-                                                </div>
-                                                <div className="ml-2 flex flex-col justify-center">
-                                                    <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600 capitalize">{data.status}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.cost}</div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="relative z-0 inline-flex shrink grow basis-0 items-center gap-0.5 overflow-hidden">
-                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap pr-6 text-text-sub-600">{data.id}</div>
-                                            </div>
-                                        </td>
-                                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                                            <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{data.successRate}</div>
-                                        </td>
+                                {isFetching ? (
+                                    <tr>
+                                        <td colSpan={7} className="p-4 text-center text-text-sub-600">Loading...</td>
                                     </tr>
-                                ))}
+                                ) : error ? (
+                                    <tr>
+                                        <td colSpan={7} className="p-4 text-center text-red-600">Error: {error}</td>
+                                    </tr>
+                                ) : batchCalls.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="p-4 text-center text-text-sub-600">No batch calls found</td>
+                                    </tr>
+                                ) : (
+                                    batchCalls.map((batch) => (
+                                        <tr key={batch.id} className="border-b transition-colors data-[state=selected]:bg-muted group cursor-pointer hover:bg-white">
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{batch.batchName}</div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{formatDate(batch.createdAt)}</div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{batch.callCount}</div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="flex items-center">
+                                                    <div className="relative flex h-full items-center">
+                                                        <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: batch.status === "processing" ? 'var(--icon-information-base)' : batch.status === "completed" ? 'var(--icon-success-base)' : 'var(--icon-neutral-base)' }} />
+                                                    </div>
+                                                    <div className="ml-2 flex flex-col justify-center">
+                                                        <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600 capitalize">{batch.status}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">${batch.cost}</div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="relative z-0 inline-flex shrink grow basis-0 items-center gap-0.5 overflow-hidden">
+                                                    <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap pr-6 text-text-sub-600">{batch.id}</div>
+                                                </div>
+                                            </td>
+                                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                                                <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{batch.completionPercentage}%</div>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
                             </tbody>
                         </table>
                     </div>
@@ -218,6 +262,7 @@ export default function BatchCallPage() {
             <CreateBatchCallModal
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
+                onSuccess={fetchBatchCalls}
             />
 
             <Dialog open={isCallModalOpen} onOpenChange={setIsCallModalOpen}>

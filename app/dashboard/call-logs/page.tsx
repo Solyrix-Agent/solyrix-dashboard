@@ -30,7 +30,7 @@ export default function CallLogsPage() {
     const fetchCallLogs = async () => {
       try {
         const token = localStorage.getItem("authToken");
-        
+
         if (!token) {
           throw new Error("No authentication token found. Please log in.");
         }
@@ -74,13 +74,13 @@ export default function CallLogsPage() {
     const day = date.getDate();
     const month = date.toLocaleString('en-US', { month: 'short' });
     const year = date.getFullYear();
-    const time = date.toLocaleString('en-US', { 
-      hour: 'numeric', 
-      minute: '2-digit', 
+    const time = date.toLocaleString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
       second: '2-digit',
-      hour12: true 
+      hour12: true
     });
-    
+
     // Add ordinal suffix (st, nd, rd, th)
     const getOrdinalSuffix = (day: number) => {
       if (day > 3 && day < 21) return 'th';
@@ -91,7 +91,7 @@ export default function CallLogsPage() {
         default: return 'th';
       }
     };
-    
+
     return `${day}${getOrdinalSuffix(day)} ${month} ${year}, ${time}`;
   };
 
@@ -147,12 +147,37 @@ export default function CallLogsPage() {
   return (
     <div className="flex flex-col h-full w-full flex-1 rounded-md bg-white px-5 py-4 shadow-sm border border-slate-200">
       {/* Header Section */}
-      {/* Header Section */}
       <div className="mb-4 flex items-center space-x-2">
         <History className="w-5 h-5 text-icon-sub-600" />
         <h1 className="text-lg font-medium leading-tight text-text-strong-950">
           Call History
         </h1>
+      </div>
+
+      {/* Metrics Section */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="p-4 rounded-lg border border-slate-200 bg-white shadow-sm">
+          <p className="text-sm font-medium text-text-sub-600">Total Calls</p>
+          <p className="text-2xl font-semibold text-text-strong-950 mt-1">
+            {loading ? "..." : callLogs.length}
+          </p>
+        </div>
+        <div className="p-4 rounded-lg border border-slate-200 bg-white shadow-sm">
+          <p className="text-sm font-medium text-text-sub-600">Total Minutes</p>
+          <p className="text-2xl font-semibold text-text-strong-950 mt-1">
+            {loading
+              ? "..."
+              : Math.round(callLogs.reduce((acc, log) => acc + log.duration, 0) / 60)}
+          </p>
+        </div>
+        <div className="p-4 rounded-lg border border-slate-200 bg-white shadow-sm">
+          <p className="text-sm font-medium text-text-sub-600">Total Duration</p>
+          <p className="text-2xl font-semibold text-text-strong-950 mt-1">
+            {loading
+              ? "..."
+              : formatDuration(callLogs.reduce((acc, log) => acc + log.duration, 0))}
+          </p>
+        </div>
       </div>
 
       {/* Toolbar Section */}
@@ -172,7 +197,7 @@ export default function CallLogsPage() {
               </Button>
             </div>
             <div className="flex flex-row gap-2">
-              <Button 
+              <Button
                 className="px-0"
                 onClick={handleExport}
                 disabled={loading || callLogs.length === 0}
@@ -211,9 +236,6 @@ export default function CallLogsPage() {
                   </td>
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     Duration
-                  </td>
-                  <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
-                    SIP Status
                   </td>
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     SIP Status Code
@@ -283,12 +305,7 @@ export default function CallLogsPage() {
                       </td>
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
-                          {log.sipStatus || '-'}
-                        </div>
-                      </td>
-                      <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                        <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
-                          {log.sipStatusCode || '-'}
+                          {log.sipStatusCode || '200'}
                         </div>
                       </td>
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">

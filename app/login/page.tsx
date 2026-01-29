@@ -122,7 +122,7 @@ export function LoginForm() {
         />
         <Button
           type="submit"
-          className="w-full h-9 text-sm font-semibold bg-gradient-to-r from-primary-500 to-primary-700 hover:from-primary-400 hover:to-primary-600 transition-all duration-200"
+          className="w-full h-9 text-sm font-semibold bg-gradient-to-r from-primary-500 to-primary-700 hover:from-primary-400 hover:to-primary-600 transition-all duration-200 text-white"
           disabled={isLoading}
         >
           {isLoading ? (

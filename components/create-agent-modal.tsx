@@ -44,7 +44,7 @@ export function CreateAgentModal({
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
-                onClick={() => handleAgentSelect("conversational")}
+                // onClick={() => handleAgentSelect("conversational")}
                 className="group relative flex flex-col items-start gap-2 rounded-xl border p-4 text-left shadow-sm transition-all hover:border-slate-400 hover:shadow-md outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bg-white"
               >
                 <div className="space-y-1">

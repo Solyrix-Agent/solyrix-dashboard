@@ -31,11 +31,6 @@ export default function Home() {
             <LoginForm />
           </div>
         </div>
-
-        {/* Footer note */}
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          By signing in, you agree to our terms and conditions.
-        </p>
       </div>
     </main>
   )
