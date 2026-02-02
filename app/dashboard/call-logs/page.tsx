@@ -295,7 +295,7 @@ export default function CallLogsPage() {
                       </td>
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
-                          {log.destination}
+                          {log.destination.replace(/^\+/, '')}
                         </div>
                       </td>
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">

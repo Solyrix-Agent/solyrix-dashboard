@@ -1,9 +1,7 @@
 import React from 'react';
-import { Settings } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
+import { AutocompleteTextarea } from '@/components/ui/autocomplete-textarea';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -12,7 +10,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+
 import { AgentData, AgentConfig } from './api';
+import { Input } from '@/components/ui/input';
 
 interface LeftPanelProps {
     agentData: AgentData;
@@ -21,6 +21,15 @@ interface LeftPanelProps {
 }
 
 const LeftPanel: React.FC<LeftPanelProps> = ({ agentData, setAgentData, agentConfig }) => {
+
+    const allSuggestions = React.useMemo(() => {
+        if (!agentConfig) return [];
+        return [
+            ...(agentConfig.tone || []),
+            ...(agentConfig.emotions || []),
+            ...(agentConfig.effects || [])
+        ];
+    }, [agentConfig]);
 
     const handleVoiceChange = (value: string) => {
         setAgentData(prev => ({
@@ -38,26 +47,6 @@ const LeftPanel: React.FC<LeftPanelProps> = ({ agentData, setAgentData, agentCon
             metadata: {
                 ...prev.metadata,
                 language: { ...prev.metadata.language, id: value }
-            }
-        }));
-    };
-
-    const handleSystemPromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        const value = e.target.value;
-        setAgentData(prev => ({
-            ...prev,
-            metadata: {
-                ...prev.metadata,
-                global: {
-                    ...prev.metadata.global,
-                    system_instruction: value,
-                    instructions: value // Keeping them in sync for now as requested by user logic ambiguity? Or just one?
-                    // User example showed both. I'll update both for safety or just one.
-                    // The prompt says "instructions": "Be polite", "system_instruction": "You are a..."
-                    // I will just update system_instruction for the main prompt.
-                    // And let's update instructions too just in case, or leave it.
-                    // Actually, let's just update system_instruction.
-                }
             }
         }));
     };
@@ -82,83 +71,135 @@ const LeftPanel: React.FC<LeftPanelProps> = ({ agentData, setAgentData, agentCon
             <Card className="h-full w-full border-none shadow-none bg-white">
                 <CardContent className="p-4 flex flex-col gap-6">
                     {/* Configuration Controls */}
-                    <div className="flex w-full flex-row justify-between gap-4">
-                        <div className="flex flex-1 gap-2">
-                            {/* Voice Settings */}
-                            <div className="w-full">
-                                <Label className="text-xs text-muted-foreground mb-1.5 block">Voice</Label>
-                                <div className="flex gap-1">
-                                    <Select
-                                        value={agentData.metadata.voice.id}
-                                        onValueChange={handleVoiceChange}
-                                    >
-                                        <SelectTrigger className="w-full bg-white">
-                                            <div className="flex items-center gap-2">
-                                                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-muted">
-                                                    <img className="h-5 w-5 rounded-full" alt={agentData.metadata.voice.id || "Voice"} src="/thumb.png" />
-                                                </div>
-                                                <span className="truncate">{agentData.metadata.voice.id || "--"}</span>
-                                            </div>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {agentConfig?.voice.map((v) => (
-                                                <SelectItem key={v} value={v}>
-                                                    {v}
-                                                </SelectItem>
-                                            ))}
-                                            {/* Fallback */}
-                                            {(!agentConfig || agentConfig.voice.length === 0) && (
-                                                <SelectItem value="placeholder" disabled>...</SelectItem>
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                    <Button variant="outline" size="icon" className="shrink-0">
-                                        <Settings className="h-4 w-4 text-muted-foreground" />
-                                    </Button>
-                                </div>
-                            </div>
+                    <div className="flex w-full flex-col gap-4">
+                        {/* Agent Name */}
+                        <div>
+                            <Label className="text-xs text-muted-foreground mb-1.5 block">Name</Label>
+                            <Input
+                                value={agentData.name}
+                                onChange={(e) => setAgentData(prev => ({ ...prev, name: e.target.value }))}
+                                placeholder="Agent Name"
+                                className="bg-white"
+                            />
                         </div>
-                    </div>
 
-                    <div className="flex w-full flex-row gap-4">
-                        {/* Language Selector */}
-                        <div className="w-1/2">
-                            <Label className="text-xs text-muted-foreground mb-1.5 block">Language</Label>
-                            <Select
-                                value={agentData.metadata.language.id}
-                                onValueChange={handleLanguageChange}
-                            >
-                                <SelectTrigger className="w-full bg-white">
-                                    <SelectValue placeholder="Select Language">
-                                        {agentData.metadata.language.id || "--"}
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {agentConfig?.language.map((l) => (
-                                        <SelectItem key={l} value={l}>
-                                            {l}
-                                        </SelectItem>
-                                    ))}
-                                    {(!agentConfig || agentConfig.language.length === 0) && (
-                                        <SelectItem value="placeholder" disabled>...</SelectItem>
-                                    )}
-                                </SelectContent>
-                            </Select>
+                        <div className="flex w-full flex-row gap-4">
+                            {/* Voice Settings */}
+                            <div className="flex-1">
+                                <Label className="text-xs text-muted-foreground mb-1.5 block">Voice</Label>
+                                <Select
+                                    value={agentData.metadata.voice.id}
+                                    onValueChange={handleVoiceChange}
+                                >
+                                    <SelectTrigger className="w-full bg-white">
+                                        <div className="flex items-center gap-2">
+                                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-muted">
+                                                <img className="h-5 w-5 rounded-full" alt={agentData.metadata.voice.id || "Voice"} src="/thumb.png" />
+                                            </div>
+                                            <span className="truncate">{agentData.metadata.voice.id || "--"}</span>
+                                        </div>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {agentConfig?.voice.map((v) => (
+                                            <SelectItem key={v} value={v}>
+                                                {v}
+                                            </SelectItem>
+                                        ))}
+                                        {(!agentConfig || agentConfig.voice.length === 0) && (
+                                            <SelectItem value="placeholder" disabled>...</SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {/* Language Selector */}
+                            <div className="flex-1">
+                                <Label className="text-xs text-muted-foreground mb-1.5 block">Language</Label>
+                                <Select
+                                    value={agentData.metadata.language.id}
+                                    onValueChange={handleLanguageChange}
+                                >
+                                    <SelectTrigger className="w-full bg-white">
+                                        <SelectValue placeholder="Select Language">
+                                            {agentData.metadata.language.id || "--"}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {agentConfig?.language.map((l) => (
+                                            <SelectItem key={l} value={l}>
+                                                {l}
+                                            </SelectItem>
+                                        ))}
+                                        {(!agentConfig || agentConfig.language.length === 0) && (
+                                            <SelectItem value="placeholder" disabled>...</SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {/* Ambience Selector */}
+                            <div className="flex-1">
+                                <Label className="text-xs text-muted-foreground mb-1.5 block">Ambience</Label>
+                                <Select
+                                    value={agentData.metadata.ambience?.id}
+                                    onValueChange={(value) => setAgentData(prev => ({
+                                        ...prev,
+                                        metadata: {
+                                            ...prev.metadata,
+                                            ambience: { ...prev.metadata.ambience, id: value }
+                                        }
+                                    }))}
+                                >
+                                    <SelectTrigger className="w-full bg-white">
+                                        <SelectValue placeholder="Select Ambience">
+                                            {agentData.metadata.ambience?.id || "--"}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {agentConfig?.ambience.id.map((a) => (
+                                            <SelectItem key={a} value={a}>
+                                                {a}
+                                            </SelectItem>
+                                        ))}
+                                        {(!agentConfig || !agentConfig.ambience?.id || agentConfig.ambience.id.length === 0) && (
+                                            <SelectItem value="placeholder" disabled>...</SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                     </div>
 
                     {/* Main Prompt Textarea */}
                     <div className="flex flex-col gap-2 flex-1">
                         <Label className="text-sm font-medium">System Prompt</Label>
-                        <div className="relative flex-1">
-                            <Textarea
-                                className="min-h-[150px] text-sm resize-none bg-white"
-                                placeholder="Type in a universal prompt for your agent"
-                                id="message-2"
-                                value={agentData.metadata.global.system_instruction}
-                                onChange={handleSystemPromptChange}
-                            />
-                        </div>
+                        <AutocompleteTextarea
+                            className="min-h-[100px] text-sm resize-none bg-white"
+                            placeholder="System instructions (e.g. You are a helpful assistant)"
+                            value={agentData.metadata.global.system_instruction}
+                            suggestions={allSuggestions}
+                            onChange={(e) => setAgentData(prev => ({
+                                ...prev,
+                                metadata: {
+                                    ...prev.metadata,
+                                    global: { ...prev.metadata.global, system_instruction: e.target.value }
+                                }
+                            }))}
+                        />
+                        <Label className="text-sm font-medium mt-2">Instructions</Label>
+                        <AutocompleteTextarea
+                            className="min-h-[80px] text-sm resize-none bg-white"
+                            placeholder="Specific user context or tasks..."
+                            value={agentData.metadata.global.instructions || ''}
+                            suggestions={allSuggestions}
+                            onChange={(e) => setAgentData(prev => ({
+                                ...prev,
+                                metadata: {
+                                    ...prev.metadata,
+                                    global: { ...prev.metadata.global, instructions: e.target.value }
+                                }
+                            }))}
+                        />
                     </div>
 
                     {/* Welcome Message */}
@@ -178,13 +219,90 @@ const LeftPanel: React.FC<LeftPanelProps> = ({ agentData, setAgentData, agentCon
                         </Select>
 
                         {agentData.metadata.greet.status && (
-                            <Textarea
-                                className="mt-2 min-h-[80px] text-sm resize-none bg-white"
-                                placeholder="Enter greeting text..."
-                                value={agentData.metadata.greet.text}
-                                onChange={(e) => handleGreetingParamsChange('text', e.target.value)}
-                            />
+                            <div className="flex flex-col gap-2 mt-2">
+                                <AutocompleteTextarea
+                                    className="min-h-[80px] text-sm resize-none bg-white"
+                                    placeholder="Enter greeting text..."
+                                    value={agentData.metadata.greet.text}
+                                    suggestions={allSuggestions}
+                                    onChange={(e) => handleGreetingParamsChange('text', e.target.value)}
+                                />
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        id="allow_interruptions"
+                                        className="h-4 w-4 rounded border-gray-300"
+                                        checked={agentData.metadata.greet.allow_interruptions ?? false}
+                                        onChange={(e) => handleGreetingParamsChange('allow_interruptions', e.target.checked)}
+                                    />
+                                    <Label htmlFor="allow_interruptions" className="text-sm font-normal text-muted-foreground">Allow Interruptions</Label>
+                                </div>
+                            </div>
                         )}
+                    </div>
+
+                    {/* Idle User Settings */}
+                    <div className="flex flex-col gap-2 border-t pt-4">
+                        <Label className="text-sm font-medium">Idle User Settings</Label>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Label className="text-xs text-muted-foreground mb-1.5 block">Nudge Count</Label>
+                                <input
+                                    type="number"
+                                    className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    placeholder="1"
+                                    value={agentData.metadata.idleuser?.nudge || 0}
+                                    onChange={(e) => setAgentData(prev => ({
+                                        ...prev,
+                                        metadata: {
+                                            ...prev.metadata,
+                                            idleuser: {
+                                                ...prev.metadata.idleuser!,
+                                                nudge: parseInt(e.target.value) || 0
+                                            }
+                                        }
+                                    }))}
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs text-muted-foreground mb-1.5 block">Interval (sec)</Label>
+                                <input
+                                    type="number"
+                                    className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    placeholder="10"
+                                    value={agentData.metadata.idleuser?.nudge_interval || 0}
+                                    onChange={(e) => setAgentData(prev => ({
+                                        ...prev,
+                                        metadata: {
+                                            ...prev.metadata,
+                                            idleuser: {
+                                                ...prev.metadata.idleuser!,
+                                                nudge_interval: parseInt(e.target.value) || 0
+                                            }
+                                        }
+                                    }))}
+                                />
+                            </div>
+                        </div>
+                        <div className="mt-1">
+                            <Label className="text-xs text-muted-foreground mb-1.5 block">Nudge Text</Label>
+                            <AutocompleteTextarea
+                                className="min-h-[40px] text-sm resize-none bg-white"
+                                placeholder="Are you still there?"
+                                value={agentData.metadata.idleuser?.nudge_text || ''}
+                                suggestions={allSuggestions}
+                                onChange={(e) => setAgentData(prev => ({
+                                    ...prev,
+                                    metadata: {
+                                        ...prev.metadata,
+                                        idleuser: {
+                                            ...prev.metadata.idleuser!,
+                                            nudge_text: e.target.value
+                                        }
+                                    }
+                                }))}
+                            />
+                        </div>
                     </div>
 
                 </CardContent>

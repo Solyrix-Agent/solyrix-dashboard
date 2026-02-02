@@ -35,7 +35,7 @@ export interface AgentData {
 
 export const createAgent = async (token: string, agentData: AgentData) => {
     try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/agents`, {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -92,6 +92,9 @@ export interface AgentConfig {
         id: string[];
     };
     language: string[];
+    tone: string[];
+    emotions: string[];
+    effects: string[];
 }
 
 export const getAgentConfig = async (): Promise<AgentConfig | null> => {
@@ -112,5 +115,92 @@ export const getAgentConfig = async (): Promise<AgentConfig | null> => {
     } catch (error) {
         console.error('Error fetching agent config:', error);
         return null;
+    }
+};
+export interface AgentResponse extends AgentData {
+    id: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export const getAgents = async (token: string): Promise<AgentResponse[]> => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            console.error(`Agents Fetch Failed: ${response.status} ${response.statusText}`);
+            throw new Error(`Failed to fetch agents: ${response.statusText}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching agents:', error);
+        return [];
+    }
+};
+
+export const deleteAgent = async (token: string, id: string): Promise<void> => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to delete agent: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error deleting agent:', error);
+        throw error;
+    }
+};
+
+export const getAgentById = async (token: string, id: string): Promise<AgentResponse> => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents/${id}`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            console.error(`Agent Fetch Failed: ${response.status} ${response.statusText}`);
+            throw new Error(`Failed to fetch agent: ${response.statusText}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching agent:', error);
+        throw error;
+    }
+};
+
+export const updateAgent = async (token: string, id: string, data: Partial<AgentData>) => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents/${id}`, {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to update agent: ${response.statusText}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating agent:', error);
+        throw error;
     }
 };
