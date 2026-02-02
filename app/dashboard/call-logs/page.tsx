@@ -228,15 +228,15 @@ export default function CallLogsPage() {
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     Room Name
                   </td>
-                  <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
+                  {/* <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     Origin
-                  </td>
+                  </td> */}
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     Destination
                   </td>
-                  <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
+                  {/* <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     Duration
-                  </td>
+                  </td> */}
                   <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
                     SIP Status Code
                   </td>
@@ -288,21 +288,21 @@ export default function CallLogsPage() {
                           {log.roomname}
                         </div>
                       </td>
-                      <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                      {/* <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
                           {log.origin}
                         </div>
-                      </td>
+                      </td> */}
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
                           {log.destination.replace(/^\+/, '')}
                         </div>
                       </td>
-                      <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
+                      {/* <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
                           {formatDuration(log.duration)}
                         </div>
-                      </td>
+                      </td> */}
                       <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                         <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
                           {log.sipStatusCode || '200'}
