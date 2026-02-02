@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { LoginForm } from "@/app/login/page"
+import LoginForm from "@/app/login/page"
 
 export default function Home() {
   return (
