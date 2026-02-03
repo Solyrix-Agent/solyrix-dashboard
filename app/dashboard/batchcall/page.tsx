@@ -46,6 +46,8 @@ export default function BatchCallPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isCallModalOpen, setIsCallModalOpen] = useState(false);
     const [phoneNumber, setPhoneNumber] = useState('');
+    const [agentId, setAgentId] = useState('');
+    const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
     const [isLoading, setIsLoading] = useState(false); // Used for action buttons (create/call)
     const [isFetching, setIsFetching] = useState(true); // Used for initial data load
     const [error, setError] = useState<string | null>(null);
@@ -79,8 +81,32 @@ export default function BatchCallPage() {
         }
     };
 
+    const fetchAgents = async () => {
+        try {
+            const token = localStorage.getItem("authToken");
+            if (!token) return;
+
+            const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAgents(data);
+                if (data.length > 0) {
+                    setAgentId(data[0].id); // Set first agent as default
+                }
+            }
+        } catch (err) {
+            console.error("Error fetching agents:", err);
+        }
+    };
+
     useEffect(() => {
         fetchBatchCalls();
+        fetchAgents();
     }, []);
 
     const formatDate = (dateString: string) => {
@@ -110,6 +136,15 @@ export default function BatchCallPage() {
             return;
         }
 
+        if (!agentId) {
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Please select an agent",
+            });
+            return;
+        }
+
         setIsLoading(true);
         try {
             const token = localStorage.getItem("authToken");
@@ -127,6 +162,7 @@ export default function BatchCallPage() {
                 body: JSON.stringify({
                     number: phoneNumber,
                     roomname: roomname,
+                    agentId: agentId,
                 }),
             });
 
@@ -274,6 +310,23 @@ export default function BatchCallPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="agent">Agent</Label>
+                            <select
+                                id="agent"
+                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                value={agentId}
+                                onChange={(e) => setAgentId(e.target.value)}
+                                disabled={isLoading}
+                            >
+                                <option value="">Select an agent...</option>
+                                {agents.map((agent) => (
+                                    <option key={agent.id} value={agent.id}>
+                                        {agent.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                         <div className="grid gap-2">
                             <Label htmlFor="phoneNumber">Phone Number</Label>
                             <Input

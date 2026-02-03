@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/components/ui/use-toast";
 import { ArrowUpRight, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudUpload, DownloadCloud, FileSpreadsheet, Info, Minus, Plus, Trash2, Users, X } from 'lucide-react';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 interface CreateBatchCallModalProps {
     isOpen: boolean;
@@ -30,6 +30,8 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
     const [endTime, setEndTime] = useState('17:00');
     const [allowedDays, setAllowedDays] = useState<string[]>(["Mon", "Tue", "Wed", "Thu", "Fri"]);
     const [concurrency, setConcurrency] = useState(1);
+    const [agentId, setAgentId] = useState('');
+    const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
 
@@ -143,6 +145,35 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
         }
     };
 
+    useEffect(() => {
+        const fetchAgents = async () => {
+            try {
+                const token = localStorage.getItem("authToken");
+                if (!token) return;
+
+                const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/agents`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                    },
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setAgents(data);
+                    if (data.length > 0) {
+                        setAgentId(data[0].id);
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching agents:", err);
+            }
+        };
+
+        if (isOpen) {
+            fetchAgents();
+        }
+    }, [isOpen]);
+
     const handleSend = async () => {
         if (!csvData) return;
         if (!batchName.trim()) {
@@ -150,6 +181,15 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
                 variant: "destructive",
                 title: "Error",
                 description: "Please enter a batch name",
+            });
+            return;
+        }
+
+        if (!agentId) {
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Please select an agent",
             });
             return;
         }
@@ -174,7 +214,8 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
                 allowedEnd: endTime,
                 allowedWeekdays: allowedDays,
                 channelCount: concurrency,
-                cost: 0
+                cost: 0,
+                agentId: agentId,
             };
 
             const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/batch-calls`, {
@@ -275,6 +316,23 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
                     <div className="flex w-full flex-grow overflow-hidden">
                         {/* Left Panel - Form */}
                         <div className="w-[560px] flex-shrink-0 flex flex-col gap-6 overflow-y-auto p-6 bg-slate-50 border-r border-slate-200">
+                            {/* Select Agent */}
+                            <div className="w-full">
+                                <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">Select Agent</label>
+                                <select
+                                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors appearance-none"
+                                    value={agentId}
+                                    onChange={(e) => setAgentId(e.target.value)}
+                                >
+                                    <option value="">Select an agent...</option>
+                                    {agents.map((agent) => (
+                                        <option key={agent.id} value={agent.id}>
+                                            {agent.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
                             {/* Batch Call Name */}
                             <div className="w-full">
                                 <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">Batch Call Name</label>
