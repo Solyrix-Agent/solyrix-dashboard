@@ -10,16 +10,42 @@ import {
   ChartPie,
   PhoneCall,
   Phone,
+  Unplug,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { logout } = useAuth();
+  const [user, setUser] = useState<{ name: string; id: string } | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
+
+        const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/getUser`, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setUser(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch user:", error);
+      }
+    };
+
+    fetchUser();
+  }, []);
 
   const navItems = [
     {
@@ -60,6 +86,16 @@ export function DashboardSidebar() {
           icon: Phone
         }
       ]
+    },
+    {
+      section: "SETTINGS",
+      items: [
+        {
+          title: "Sip Trunk",
+          href: "/dashboard/siptrunk",
+          icon: Unplug
+        }
+      ]
     }
   ];
 
@@ -68,8 +104,8 @@ export function DashboardSidebar() {
       {/* ===== Workspace Header ===== */}
       <div className="flex items-center px-3 py-3 border-b border-sidebar-border justify-between">
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-semibold">Solyrix</span>
-          <span className="text-xs text-muted-foreground">Pro Workspace</span>
+          <span className="text-sm font-semibold truncate">Solyrix</span>
+          <span className="text-xs text-muted-foreground truncate">{user ? `${user.name}'s Workspace` : "Pro Workspace"}</span>
         </div>
       </div>
 

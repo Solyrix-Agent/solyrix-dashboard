@@ -47,7 +47,9 @@ export default function BatchCallPage() {
     const [isCallModalOpen, setIsCallModalOpen] = useState(false);
     const [phoneNumber, setPhoneNumber] = useState('');
     const [agentId, setAgentId] = useState('');
+    const [trunkId, setTrunkId] = useState('');
     const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
+    const [trunks, setTrunks] = useState<Array<{ id: string; name: string; trunkId: string }>>([]);
     const [isLoading, setIsLoading] = useState(false); // Used for action buttons (create/call)
     const [isFetching, setIsFetching] = useState(true); // Used for initial data load
     const [error, setError] = useState<string | null>(null);
@@ -104,9 +106,50 @@ export default function BatchCallPage() {
         }
     };
 
+    const fetchTrunks = async () => {
+        try {
+            const token = localStorage.getItem("authToken");
+            if (!token) return;
+
+            const [inboundRes, outboundRes] = await Promise.all([
+                fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/sip/inbound`, {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                }),
+                fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/sip/outbound`, {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                })
+            ]);
+
+            const trunksData: Array<{ id: string; name: string; trunkId: string }> = [];
+            
+            if (inboundRes.ok) {
+                const inbound = await inboundRes.json();
+                trunksData.push(...inbound.map((t: any) => ({ 
+                    id: t.id, 
+                    name: `${t.name} (Inbound)`,
+                    trunkId: t.trunkId 
+                })));
+            }
+            
+            if (outboundRes.ok) {
+                const outbound = await outboundRes.json();
+                trunksData.push(...outbound.map((t: any) => ({ 
+                    id: t.id, 
+                    name: `${t.name || t.metadata?.name || 'Unnamed'} (Outbound)`,
+                    trunkId: t.trunkId || t.metadata?.sipTrunkId
+                })));
+            }
+
+            setTrunks(trunksData);
+        } catch (err) {
+            console.error("Error fetching trunks:", err);
+        }
+    };
+
     useEffect(() => {
         fetchBatchCalls();
         fetchAgents();
+        fetchTrunks();
     }, []);
 
     const formatDate = (dateString: string) => {
@@ -153,17 +196,23 @@ export default function BatchCallPage() {
             }
 
             const roomname = generateRoomName();
+            const payload: any = {
+                number: phoneNumber,
+                roomname: roomname,
+                agentId: agentId,
+            };
+            
+            if (trunkId) {
+                payload.trunkId = trunkId;
+            }
+            
             const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/call`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    number: phoneNumber,
-                    roomname: roomname,
-                    agentId: agentId,
-                }),
+                body: JSON.stringify(payload),
             });
 
             const data = await response.json();
@@ -323,6 +372,23 @@ export default function BatchCallPage() {
                                 {agents.map((agent) => (
                                     <option key={agent.id} value={agent.id}>
                                         {agent.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="trunk">SIP Trunk (Optional)</Label>
+                            <select
+                                id="trunk"
+                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                value={trunkId}
+                                onChange={(e) => setTrunkId(e.target.value)}
+                                disabled={isLoading}
+                            >
+                                <option value="">Select Trunk</option>
+                                {trunks.map((trunk) => (
+                                    <option key={trunk.id} value={trunk.trunkId}>
+                                        {trunk.name}
                                     </option>
                                 ))}
                             </select>

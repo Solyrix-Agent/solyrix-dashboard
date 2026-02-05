@@ -31,7 +31,9 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
     const [allowedDays, setAllowedDays] = useState<string[]>(["Mon", "Tue", "Wed", "Thu", "Fri"]);
     const [concurrency, setConcurrency] = useState(1);
     const [agentId, setAgentId] = useState('');
+    const [trunkId, setTrunkId] = useState('');
     const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
+    const [trunks, setTrunks] = useState<Array<{ id: string; name: string; trunkId: string }>>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
 
@@ -169,8 +171,49 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
             }
         };
 
+        const fetchTrunks = async () => {
+            try {
+                const token = localStorage.getItem("authToken");
+                if (!token) return;
+
+                const [inboundRes, outboundRes] = await Promise.all([
+                    fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/sip/inbound`, {
+                        headers: { 'Authorization': `Bearer ${token}` },
+                    }),
+                    fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/sip/outbound`, {
+                        headers: { 'Authorization': `Bearer ${token}` },
+                    })
+                ]);
+
+                const trunksData: Array<{ id: string; name: string; trunkId: string }> = [];
+                
+                if (inboundRes.ok) {
+                    const inbound = await inboundRes.json();
+                    trunksData.push(...inbound.map((t: any) => ({ 
+                        id: t.id, 
+                        name: `${t.name} (Inbound)`,
+                        trunkId: t.trunkId 
+                    })));
+                }
+                
+                if (outboundRes.ok) {
+                    const outbound = await outboundRes.json();
+                    trunksData.push(...outbound.map((t: any) => ({ 
+                        id: t.id, 
+                        name: `${t.name || t.metadata?.name || 'Unnamed'} (Outbound)`,
+                        trunkId: t.trunkId || t.metadata?.sipTrunkId
+                    })));
+                }
+
+                setTrunks(trunksData);
+            } catch (err) {
+                console.error("Error fetching trunks:", err);
+            }
+        };
+
         if (isOpen) {
             fetchAgents();
+            fetchTrunks();
         }
     }, [isOpen]);
 
@@ -203,7 +246,7 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
 
             const toNumbers = csvData.rows.map(row => row[0]); // Taking first column for now
 
-            const payload = {
+            const payload: any = {
                 batchName: batchName,
                 fromNumber: "+1234567890", // Hardcoded per plan as UI was removed
                 toNumbers: toNumbers,
@@ -217,6 +260,10 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
                 cost: 0,
                 agentId: agentId,
             };
+
+            if (trunkId) {
+                payload.trunkId = trunkId;
+            }
 
             const response = await fetch(`${process.env.NEXT_PUBLIC_EXTERNAL_API_BASE}/batch-calls`, {
                 method: 'POST',
@@ -328,6 +375,23 @@ export function CreateBatchCallModal({ isOpen, onClose, onSuccess }: CreateBatch
                                     {agents.map((agent) => (
                                         <option key={agent.id} value={agent.id}>
                                             {agent.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Select SIP Trunk */}
+                            <div className="w-full">
+                                <label className="text-sm font-medium leading-normal text-slate-900 mb-1.5 block">SIP Trunk (Optional)</label>
+                                <select
+                                    className="flex h-10 w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors appearance-none"
+                                    value={trunkId}
+                                    onChange={(e) => setTrunkId(e.target.value)}
+                                >
+                                    <option value="">Select Trunk</option>
+                                    {trunks.map((trunk) => (
+                                        <option key={trunk.id} value={trunk.trunkId}>
+                                            {trunk.name}
                                         </option>
                                     ))}
                                 </select>
