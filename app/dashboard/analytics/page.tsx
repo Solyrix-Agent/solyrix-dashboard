@@ -499,9 +499,7 @@ export default function AnalyticsDashboardPage() {
     ];
   }, [filteredLogs]);
 
-
-  // Placeholder data for new UI sections not yet supported by API
-  const placeholderDisconnect = useMemo(() => {
+  const disconnectionReasons = useMemo(() => {
     // Extract disconnect reasons from analytics reports
     const disconnectReasons: Record<string, number> = {};
     
@@ -515,11 +513,12 @@ export default function AnalyticsDashboardPage() {
       }
     });
 
-    // If no data, return placeholder
+    // Show placeholder categories when no data
     if (Object.keys(disconnectReasons).length === 0) {
       return [
-        { name: "Agent hangup", value: 30 },
-        { name: "User hangup", value: 70 },
+        { name: "Participant disconnected", value: 0 },
+        { name: "User hangup", value: 0 },
+        { name: "Agent hangup", value: 0 },
       ];
     }
 
@@ -529,7 +528,7 @@ export default function AnalyticsDashboardPage() {
     }));
   }, [filteredLogs]);
 
-  const placeholderSentiment = useMemo(() => {
+  const userSentiment = useMemo(() => {
     // Aggregate sentiment data from all calls
     const totalSentiment = {
       positive: 0,
@@ -550,22 +549,23 @@ export default function AnalyticsDashboardPage() {
       }
     });
 
-    // Average the sentiment if we have data
-    if (callsWithSentiment > 0) {
+    // Show categories even with no data
+    if (callsWithSentiment === 0) {
       return [
-        { name: "Positive", value: Math.round((totalSentiment.positive / callsWithSentiment) * 100) },
-        { name: "Neutral", value: Math.round((totalSentiment.neutral / callsWithSentiment) * 100) },
-        { name: "Negative", value: Math.round((totalSentiment.negative / callsWithSentiment) * 100) },
-        { name: "Frustration", value: Math.round((totalSentiment.frustration / callsWithSentiment) * 100) },
-      ].filter(item => item.value > 0);
+        { name: "Positive", value: 0 },
+        { name: "Neutral", value: 0 },
+        { name: "Negative", value: 0 },
+        { name: "Frustration", value: 0 },
+      ];
     }
 
-    // Fallback to placeholder
+    // Average the sentiment and return only non-zero values
     return [
-      { name: "Positive", value: 1 },
-      { name: "Neutral", value: 2 },
-      { name: "Negative", value: 0 },
-    ];
+      { name: "Positive", value: Math.round((totalSentiment.positive / callsWithSentiment) * 100) },
+      { name: "Neutral", value: Math.round((totalSentiment.neutral / callsWithSentiment) * 100) },
+      { name: "Negative", value: Math.round((totalSentiment.negative / callsWithSentiment) * 100) },
+      { name: "Frustration", value: Math.round((totalSentiment.frustration / callsWithSentiment) * 100) },
+    ].filter(item => item.value > 0);
   }, [filteredLogs]);
 
   // New metrics from analytics
@@ -595,7 +595,12 @@ export default function AnalyticsDashboardPage() {
       ];
     }
 
-    return [];
+    // Show categories even with no data
+    return [
+      { name: "Agent", value: 0 },
+      { name: "Human", value: 0 },
+      { name: "Silence", value: 0 },
+    ];
   }, [filteredLogs]);
 
   const eventScores = useMemo(() => {
@@ -719,7 +724,7 @@ export default function AnalyticsDashboardPage() {
                 <PieChartCard
                   title="Disconnection Reason"
                   subtitle="All agents"
-                  data={placeholderDisconnect}
+                  data={disconnectionReasons}
                   colors={["#6895FF", "#50CEFB", "#935AF6", "#10b981"]}
                   loading={isLoading}
                   className="flex-1 min-w-[300px]"
@@ -728,7 +733,7 @@ export default function AnalyticsDashboardPage() {
                 <PieChartCard
                   title="User Sentiment"
                   subtitle="All agents"
-                  data={placeholderSentiment}
+                  data={userSentiment}
                   colors={["#10b981", "#64748b", "#ef4444", "#f97316"]} // Positive (green), Neutral (gray), Negative (red), Frustration (orange)
                   loading={isLoading}
                   className="flex-1 min-w-[300px]"
@@ -743,27 +748,23 @@ export default function AnalyticsDashboardPage() {
                   className="flex-1 min-w-[300px]"
                 />
 
-                {durationBreakdown.length > 0 && (
-                  <PieChartCard
-                    title="Call Duration Breakdown"
-                    subtitle="Agent, Human, Silence"
-                    data={durationBreakdown}
-                    colors={["#10b981", "#8b5cf6", "#64748b"]} // Agent (green), Human (purple), Silence (gray)
-                    loading={isLoading}
-                    className="flex-1 min-w-[300px]"
-                  />
-                )}
+                <PieChartCard
+                  title="Call Duration Breakdown"
+                  subtitle="Agent, Human, Silence"
+                  data={durationBreakdown}
+                  colors={["#10b981", "#8b5cf6", "#64748b"]} // Agent (green), Human (purple), Silence (gray)
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
 
-                {eventScores.length > 0 && (
-                  <PieChartCard
-                    title="Event Scores"
-                    subtitle="Conversation patterns"
-                    data={eventScores}
-                    colors={["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"]} // Multiple colors for events
-                    loading={isLoading}
-                    className="flex-1 min-w-[300px]"
-                  />
-                )}
+                <PieChartCard
+                  title="Event Scores"
+                  subtitle="Conversation patterns"
+                  data={eventScores}
+                  colors={["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"]} // Multiple colors for events
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
               </div>
             </div>
           </div>
