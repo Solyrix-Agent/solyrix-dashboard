@@ -43,6 +43,9 @@ export default function CallLogsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedCallLog, setSelectedCallLog] = useState<CallLog | null>(null);
   const [dateRange, setDateRange] = useState<[Date, Date]>(() => {
+    if (typeof window === 'undefined') {
+      return [new Date(), new Date()];
+    }
     const stored = localStorage.getItem("callLogsDateRange");
     if (stored) {
       try {
@@ -106,6 +109,7 @@ export default function CallLogsPage() {
 
   // Initialize date range once data is loaded
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     const stored = localStorage.getItem("callLogsDateRange");
     if (!stored && callLogs.length > 0) {
       setDateRange([minDate, maxDate]);
@@ -114,6 +118,7 @@ export default function CallLogsPage() {
 
   // Persist date range changes
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     if (dateRange[0] && dateRange[1]) {
       localStorage.setItem("callLogsDateRange", JSON.stringify([
         dateRange[0].toISOString(),

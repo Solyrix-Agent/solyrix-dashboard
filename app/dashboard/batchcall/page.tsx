@@ -56,6 +56,9 @@ export default function BatchCallPage() {
     const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
     const [dateRange, setDateRange] = useState<[Date, Date]>(() => {
+        if (typeof window === 'undefined') {
+            return [new Date(), new Date()];
+        }
         const stored = localStorage.getItem("batchCallDateRange");
         if (stored) {
             try {
@@ -179,6 +182,7 @@ export default function BatchCallPage() {
 
     // Initialize date range once data is loaded
     useEffect(() => {
+        if (typeof window === 'undefined') return;
         const stored = localStorage.getItem("batchCallDateRange");
         if (!stored && batchCalls.length > 0) {
             setDateRange([minDate, maxDate]);
@@ -187,6 +191,7 @@ export default function BatchCallPage() {
 
     // Persist date range changes
     useEffect(() => {
+        if (typeof window === 'undefined') return;
         if (dateRange[0] && dateRange[1]) {
             localStorage.setItem("batchCallDateRange", JSON.stringify([
                 dateRange[0].toISOString(),

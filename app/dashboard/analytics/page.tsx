@@ -371,6 +371,7 @@ export default function AnalyticsDashboardPage() {
 
   // Persist date range whenever it changes, but only after initialization
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     if (hasInitializedRange.current) {
       const start = dateRange[0] ? dateRange[0].toISOString() : null;
       const end = dateRange[1] ? dateRange[1].toISOString() : null;
@@ -382,6 +383,7 @@ export default function AnalyticsDashboardPage() {
 
   // Initialize date range on first load if empty
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     if (!hasInitializedRange.current && callLogs.length > 0) {
       const stored = localStorage.getItem("analyticsDateRange");
       if (!stored) {
