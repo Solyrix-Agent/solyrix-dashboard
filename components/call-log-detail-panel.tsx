@@ -1,8 +1,9 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronLeft, Download, ExternalLink, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, Download, Pause, Play, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 
 // ===== Type Definitions from API =====
 
@@ -14,11 +15,11 @@ interface CallLog {
   roomname: string;
   sipStatus?: string;
   sipStatusCode?: number;
+  transcript?: any;
+  report?: any;
+  analytics?: any;
   metadata: {
-    reportUrl: string;
-    analyticsUrl: string;
     recordingUrl: string;
-    transcriptUrl: string;
   };
   createdAt: string;
 }
@@ -134,66 +135,34 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
       minute: "2-digit",
       hour12: true,
     });
-    return `${day} ${month} ${year} • ${time}`;
+    return `${day} ${month} ${year} ${time}`;
   };
 
-  // Fetch data from metadata URLs
+  // Initialize data from callLog directly
   useEffect(() => {
-    const fetchAllData = async () => {
-      setLoading(true);
-      setError(null);
+    setLoading(true);
+    setError(null);
 
-      const token = localStorage.getItem("authToken");
-
-      try {
-        const fetchPromises = [];
-
-        // Fetch Analytics
-        if (callLog.metadata.analyticsUrl) {
-          fetchPromises.push(
-            fetch(callLog.metadata.analyticsUrl, {
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-            })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((data) => setAnalyticsData(data))
-              .catch(() => null)
-          );
-        }
-
-        // Fetch Transcript
-        if (callLog.metadata.transcriptUrl) {
-          fetchPromises.push(
-            fetch(callLog.metadata.transcriptUrl, {
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-            })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((data) => setTranscriptData(data))
-              .catch(() => null)
-          );
-        }
-
-        // Fetch Report
-        if (callLog.metadata.reportUrl) {
-          fetchPromises.push(
-            fetch(callLog.metadata.reportUrl, {
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-            })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((data) => setReportData(data))
-              .catch(() => null)
-          );
-        }
-
-        await Promise.all(fetchPromises);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch data");
-      } finally {
-        setLoading(false);
-        setAudioDuration(callLog.duration || 0);
+    try {
+      // Use data directly from callLog instead of fetching
+      if (callLog.analytics && Object.keys(callLog.analytics).length > 0) {
+        setAnalyticsData(callLog.analytics as AnalyticsData);
       }
-    };
+      
+      if (callLog.transcript && Object.keys(callLog.transcript).length > 0) {
+        setTranscriptData(callLog.transcript as TranscriptData);
+      }
+      
+      if (callLog.report && Object.keys(callLog.report).length > 0) {
+        setReportData(callLog.report as ReportData);
+      }
 
-    fetchAllData();
+      setAudioDuration(callLog.duration || 0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load data");
+    } finally {
+      setLoading(false);
+    }
   }, [callLog]);
 
   const togglePlayPause = () => {
@@ -247,9 +216,9 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
   }
 
   return (
-    <div className="flex flex-col h-full bg-white border-l border-slate-200">
+    <div className="flex flex-col h-full bg-white">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+      <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <button
             onClick={onClose}
@@ -260,31 +229,14 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
           <div>
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <span className="font-medium text-slate-900">
-                Agent • {callLog.roomname || "Unknown"}
+                RoomId - {callLog.roomname ? callLog.roomname.substring(0, 14) : "Unknown"}
               </span>
-              <span>•</span>
+              <span>-</span>
               <span>{formatDate(callLog.createdAt)}</span>
-              <span>•</span>
+              <span>-</span>
               <span>{formatDuration(analyticsData?.duration || callLog.duration)} min</span>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Call ID: {callLog.id}</div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {callLog.metadata.recordingUrl && (
-            <a
-              href={callLog.metadata.recordingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 rounded-md hover:bg-slate-100 transition-colors"
-              title="Download Recording"
-            >
-              <Download className="w-4 h-4 text-slate-500" />
-            </a>
-          )}
-          <button onClick={onClose} className="p-2 rounded-md hover:bg-slate-100 transition-colors">
-            <X className="w-4 h-4 text-slate-500" />
-          </button>
         </div>
       </div>
 
@@ -300,59 +252,67 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
           </div>
         ) : (
           <>
+            {/* Duration Donut Chart */}
+            {analyticsData?.duration_category && (
+              <div className="px-6 py-4 border-b border-slate-100">
+                <h3 className="text-sm font-medium text-slate-900 mb-3">Call Duration Breakdown</h3>
+                <div className="flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height={200}>
+                    <PieChart>
+                      <Pie
+                        data={[
+                          { name: "Agent", value: analyticsData.duration_category.agent, color: "#10b981" },
+                          { name: "Human", value: analyticsData.duration_category.human, color: "#8b5cf6" },
+                          { name: "Silence", value: analyticsData.duration_category.silence, color: "#64748b" },
+                        ]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {[
+                          { name: "Agent", value: analyticsData.duration_category.agent, color: "#10b981" },
+                          { name: "Human", value: analyticsData.duration_category.human, color: "#8b5cf6" },
+                          { name: "Silence", value: analyticsData.duration_category.silence, color: "#64748b" },
+                        ].map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number) => `${value.toFixed(1)}s`}
+                        contentStyle={{
+                          backgroundColor: "white",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "8px",
+                          padding: "8px 12px",
+                        }}
+                      />
+                      <Legend
+                        verticalAlign="middle"
+                        align="right"
+                        layout="vertical"
+                        iconType="circle"
+                        formatter={(value, entry: any) => (
+                          <span className="text-sm text-slate-700">
+                            {value}: {entry.payload.value.toFixed(1)}s
+                          </span>
+                        )}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+
             {/* Metadata Grid */}
-            <div className="px-5 py-4 border-b border-slate-100">
-              <div className="grid grid-cols-3 gap-x-6 gap-y-3 text-sm">
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">Disconnection Reason</div>
-                  <div className="text-slate-900 font-medium capitalize">
-                    {disconnectReason.replace(/_/g, " ")}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">Agent Duration</div>
-                  <div className="text-slate-900 font-medium">
-                    {analyticsData?.duration_category
-                      ? `${analyticsData.duration_category.agent.toFixed(1)}s`
-                      : "-"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">Human Duration</div>
-                  <div className="text-slate-900 font-medium">
-                    {analyticsData?.duration_category
-                      ? `${analyticsData.duration_category.human.toFixed(1)}s`
-                      : "-"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">Silence</div>
-                  <div className="text-slate-900 font-medium">
-                    {analyticsData?.duration_category
-                      ? `${analyticsData.duration_category.silence.toFixed(1)}s`
-                      : "-"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">Report URL</div>
-                  {callLog.metadata.reportUrl ? (
-                    <a
-                      href={callLog.metadata.reportUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline flex items-center gap-1"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      Link
-                    </a>
-                  ) : (
-                    <span className="text-slate-400">-</span>
-                  )}
-                </div>
-                <div>
-                  <div className="text-slate-500 text-xs mb-1">SIP Status</div>
-                  <div className="text-slate-900 font-medium">{callLog.sipStatusCode || "200"}</div>
-                </div>
+            <div className="px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-slate-500">Disconnection Reason:</span>
+                <span className="text-slate-900 font-medium capitalize">
+                  {disconnectReason.replace(/_/g, " ")}
+                </span>
               </div>
 
               {/* Keywords */}
@@ -393,65 +353,52 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
             <div className="px-5 py-4 border-b border-slate-100">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-medium text-slate-900 flex items-center gap-2">
-                  <span className="text-base">⊕</span> Call Analysis
+                  Session Recording
                 </h3>
               </div>
 
               {/* Audio Waveform Visualization */}
-              <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-                {/* Dual-track waveform */}
-                <div className="mb-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                    <span>AI Bot ({analyticsData?.duration_category?.agent.toFixed(0) || 0}s)</span>
-                  </div>
-                  <div className="h-6 bg-white rounded border border-slate-200 flex items-center px-2">
-                    <div className="flex-1 flex items-center gap-0.5 h-4">
-                      {Array.from({ length: 60 }).map((_, i) => (
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl p-6 border border-slate-200 overflow-hidden">
+                {/* Unified waveform */}
+                <div className="mb-4 w-full">
+                  <div className="h-24 flex items-center justify-center gap-0.5 w-full overflow-hidden">
+                    {Array.from({ length: 80 }).map((_, i) => {
+                      const progress = currentTime / audioDuration;
+                      const isPastPlayhead = i < progress * 80;
+                      const randomHeight = Math.random() * 60 + 20;
+                      
+                      return (
                         <div
-                          key={`ai-${i}`}
-                          className="flex-1 bg-emerald-400 rounded-sm"
+                          key={`wave-${i}`}
+                          className="flex-1 rounded-full transition-all duration-150"
                           style={{
-                            height: `${Math.random() * 100}%`,
-                            opacity: i < (currentTime / audioDuration) * 60 ? 1 : 0.3,
+                            height: `${randomHeight}%`,
+                            backgroundColor: isPastPlayhead ? '#10b981' : '#cbd5e1',
+                            opacity: isPastPlayhead ? 1 : 0.6,
+                            maxWidth: '8px',
+                            minWidth: '1px',
                           }}
                         />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                    <span>Customer ({analyticsData?.duration_category?.human.toFixed(0) || 0}s)</span>
-                  </div>
-                  <div className="h-6 bg-white rounded border border-slate-200 flex items-center px-2">
-                    <div className="flex-1 flex items-center gap-0.5 h-4">
-                      {Array.from({ length: 60 }).map((_, i) => (
-                        <div
-                          key={`customer-${i}`}
-                          className="flex-1 bg-violet-400 rounded-sm"
-                          style={{
-                            height: `${Math.random() * 100}%`,
-                            opacity: i < (currentTime / audioDuration) * 60 ? 1 : 0.3,
-                          }}
-                        />
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Playback Controls */}
-                <div className="flex items-center justify-between mt-3">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
                     <button
                       onClick={togglePlayPause}
                       disabled={!callLog.metadata.recordingUrl}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-10 h-10 flex items-center justify-center rounded-full bg-emerald-500 text-white hover:bg-emerald-600 transition-all shadow-lg hover:shadow-emerald-500/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none"
                     >
-                      {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+                      {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
                     </button>
-                    <span className="text-sm text-slate-600">
-                      {formatDuration(currentTime)} / {formatDuration(audioDuration)}
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-slate-600 font-medium">
+                        {formatDuration(currentTime)} / {formatDuration(audioDuration)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -473,51 +420,72 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
 
               {/* Sentiment Analysis */}
               {analyticsData?.sentiment && (
-                <div className="mt-4 grid grid-cols-4 gap-2">
-                  {Object.entries(analyticsData.sentiment).map(([key, value]) => (
-                    <div key={key} className="text-center p-2 bg-slate-50 rounded border border-slate-200">
-                      <div className="text-lg font-semibold text-slate-900">
-                        {Math.round(value * 100)}%
-                      </div>
-                      <div className="text-xs text-slate-500 capitalize">{key}</div>
-                    </div>
-                  ))}
+                <div className="mt-4">
+                  <h3 className="text-sm font-medium text-slate-900 mb-3">Sentiment Analysis</h3>
+                  <div className="flex items-center justify-center">
+                    <ResponsiveContainer width="100%" height={200}>
+                      <PieChart>
+                        <Pie
+                          data={[
+                            { name: "Positive", value: analyticsData.sentiment.positive, color: "#10b981" },
+                            { name: "Negative", value: analyticsData.sentiment.negative, color: "#ef4444" },
+                            { name: "Neutral", value: analyticsData.sentiment.neutral, color: "#64748b" },
+                            { name: "Frustration", value: analyticsData.sentiment.frustration, color: "#f97316" },
+                          ].filter(item => item.value > 0)}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={2}
+                          dataKey="value"
+                        >
+                          {[
+                            { name: "Positive", value: analyticsData.sentiment.positive, color: "#10b981" },
+                            { name: "Negative", value: analyticsData.sentiment.negative, color: "#ef4444" },
+                            { name: "Neutral", value: analyticsData.sentiment.neutral, color: "#64748b" },
+                            { name: "Frustration", value: analyticsData.sentiment.frustration, color: "#f97316" },
+                          ].filter(item => item.value > 0).map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(value: number) => `${Math.round(value * 100)}%`}
+                          contentStyle={{
+                            backgroundColor: "white",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                          }}
+                        />
+                        <Legend
+                          verticalAlign="middle"
+                          align="right"
+                          layout="vertical"
+                          iconType="circle"
+                          formatter={(value, entry: any) => (
+                            <span className="text-sm text-slate-700">
+                              {value}: {Math.round(entry.payload.value * 100)}%
+                            </span>
+                          )}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               )}
             </div>
 
             {/* Events and Transcript Section */}
             <div className="flex flex-1 min-h-[300px]">
-              {/* Events Column */}
-              <div className="w-44 border-r border-slate-100 px-4 py-4">
-                <h4 className="text-sm font-medium text-slate-900 mb-3">
-                  Events • {timelineEvents.length}
-                </h4>
-                <div className="space-y-2">
-                  {timelineEvents.length === 0 ? (
-                    <div className="text-xs text-slate-400">No events</div>
-                  ) : (
-                    timelineEvents.map((event, index) => (
-                      <div key={index} className="flex items-start gap-2">
-                        <span className="text-xs text-slate-400 font-mono w-11 shrink-0">
-                          {formatRelativeTime(parseFloat(event.timestamp), callStartTime)}
-                        </span>
-                        <span className="text-xs text-slate-700 line-clamp-2">{event.description}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* Transcript/Summary/Details Tabs */}
-              <div className="flex-1 px-4 py-4">
+              {/* Transcript/Summary Tabs - Full Width */}
+              <div className="flex-1 px-6 py-4">
                 <Tabs defaultValue="transcripts" className="w-full">
                   <TabsList className="mb-4 bg-slate-100 p-1 rounded-lg">
                     <TabsTrigger
                       value="transcripts"
                       className="text-sm data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md px-3 py-1.5"
                     >
-                      Transcripts
+                      Session Timeline
                     </TabsTrigger>
                     <TabsTrigger
                       value="summary"
@@ -525,37 +493,75 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
                     >
                       Summary
                     </TabsTrigger>
-                    <TabsTrigger
-                      value="details"
-                      className="text-sm data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md px-3 py-1.5"
-                    >
-                      Details
-                    </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="transcripts" className="mt-0">
-                    <div className="space-y-4 max-h-[400px] overflow-y-auto">
-                      {messages.length === 0 ? (
-                        <div className="text-sm text-slate-400">No transcript available</div>
+                    <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                      {messages.length === 0 && timelineEvents.length === 0 ? (
+                        <div className="text-sm text-slate-400">No session data available</div>
                       ) : (
-                        messages.map((item) => (
-                          <div key={item.id} className="text-sm">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span
-                                className={`font-medium ${item.role === "assistant" ? "text-emerald-600" : "text-violet-600"
-                                  }`}
-                              >
-                                {item.role === "assistant" ? "Agent" : "Customer"}
-                              </span>
-                              {item.interrupted && (
-                                <span className="text-xs text-orange-500">(interrupted)</span>
-                              )}
-                            </div>
-                            <p className="text-slate-700 leading-relaxed">
-                              {cleanContent(item.content?.[0] || "")}
-                            </p>
-                          </div>
-                        ))
+                        <>
+                          {/* Combine timeline events and messages, sorted by timestamp */}
+                          {[
+                            ...timelineEvents.map((event, index) => ({
+                              type: 'event' as const,
+                              timestamp: parseFloat(event.timestamp),
+                              content: event.description,
+                              index
+                            })),
+                            ...messages.map((item, index) => ({
+                              type: 'message' as const,
+                              timestamp: item.metrics?.started_speaking_at || 0,
+                              role: item.role,
+                              content: item.content?.[0] || '',
+                              interrupted: item.interrupted,
+                              id: item.id,
+                              index
+                            }))
+                          ]
+                            .sort((a, b) => a.timestamp - b.timestamp)
+                            .map((item, idx) => {
+                              if (item.type === 'event') {
+                                return (
+                                  <div key={`event-${idx}`} className="flex items-start gap-3 py-2 border-l-2 border-slate-300 pl-3">
+                                    <span className="text-xs text-slate-400 w-14 shrink-0 mt-0.5">
+                                      {formatRelativeTime(item.timestamp, callStartTime)}
+                                    </span>
+                                    <div className="flex-1">
+                                      <p className="text-sm text-slate-700 mt-2">{item.content}</p>
+                                    </div>
+                                  </div>
+                                );
+                              } else {
+                                return (
+                                  <div key={`message-${idx}`} className={`flex items-start gap-3 py-2 border-l-2 pl-3 ${
+                                    item.role === 'assistant' ? 'border-emerald-400' : 'border-violet-400'
+                                  }`}>
+                                    <span className="text-xs text-slate-400 font-mono w-14 shrink-0 mt-0.5">
+                                      {formatRelativeTime(item.timestamp, callStartTime)}
+                                    </span>
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 mb-1">
+                                        <span
+                                          className={`text-xs font-semibold ${
+                                            item.role === "assistant" ? "text-emerald-600" : "text-violet-600"
+                                          }`}
+                                        >
+                                          {item.role === "assistant" ? "Agent" : "Customer"}
+                                        </span>
+                                        {item.interrupted && (
+                                          <span className="text-xs text-orange-500">(interrupted)</span>
+                                        )}
+                                      </div>
+                                      <p className="text-sm text-slate-700 leading-relaxed">
+                                        {cleanContent(item.content)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              }
+                            })}
+                        </>
                       )}
                     </div>
                   </TabsContent>
@@ -571,59 +577,56 @@ export function CallLogDetailPanel({ callLog, onClose }: CallLogDetailPanelProps
                       {/* Events breakdown */}
                       {analyticsData?.events && Object.keys(analyticsData.events).length > 0 && (
                         <div className="mt-4">
-                          <div className="font-medium text-slate-900 mb-2">Event Scores</div>
-                          <div className="grid grid-cols-2 gap-2">
-                            {Object.entries(analyticsData.events).map(([key, value]) => (
-                              <div
-                                key={key}
-                                className="flex justify-between p-2 bg-slate-50 rounded border border-slate-200"
-                              >
-                                <span className="capitalize text-slate-600">{key}</span>
-                                <span className="font-medium text-slate-900">
-                                  {Math.round(value * 100)}%
-                                </span>
-                              </div>
-                            ))}
+                          <div className="font-medium text-slate-900 mb-3">Event Scores</div>
+                          <div className="flex items-center justify-center">
+                            <ResponsiveContainer width="100%" height={200}>
+                              <PieChart>
+                                <Pie
+                                  data={Object.entries(analyticsData.events)
+                                    .filter(([_, value]) => value > 0)
+                                    .map(([key, value]) => ({
+                                      name: key.charAt(0).toUpperCase() + key.slice(1),
+                                      value: value,
+                                    }))}
+                                  cx="50%"
+                                  cy="50%"
+                                  innerRadius={60}
+                                  outerRadius={80}
+                                  paddingAngle={2}
+                                  dataKey="value"
+                                >
+                                  {Object.entries(analyticsData.events)
+                                    .filter(([_, value]) => value > 0)
+                                    .map((_, index) => {
+                                      const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"];
+                                      return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                                    })}
+                                </Pie>
+                                <Tooltip
+                                  formatter={(value: number) => `${Math.round(value * 100)}%`}
+                                  contentStyle={{
+                                    backgroundColor: "white",
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: "8px",
+                                    padding: "8px 12px",
+                                  }}
+                                />
+                                <Legend
+                                  verticalAlign="middle"
+                                  align="right"
+                                  layout="vertical"
+                                  iconType="circle"
+                                  formatter={(value, entry: any) => (
+                                    <span className="text-sm text-slate-700">
+                                      {value}: {Math.round(entry.payload.value * 100)}%
+                                    </span>
+                                  )}
+                                />
+                              </PieChart>
+                            </ResponsiveContainer>
                           </div>
                         </div>
                       )}
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="details" className="mt-0">
-                    <div className="text-sm space-y-3">
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Call ID</span>
-                        <span className="text-slate-900 font-mono text-xs">{callLog.id}</span>
-                      </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Room Name</span>
-                        <span className="text-slate-900">{callLog.roomname}</span>
-                      </div>
-                      {reportData?.job_id && (
-                        <div className="flex justify-between py-2 border-b border-slate-100">
-                          <span className="text-slate-500">Job ID</span>
-                          <span className="text-slate-900 font-mono text-xs">{reportData.job_id}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Origin</span>
-                        <span className="text-slate-900">{callLog.origin}</span>
-                      </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Destination</span>
-                        <span className="text-slate-900">{callLog.destination}</span>
-                      </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Duration</span>
-                        <span className="text-slate-900">
-                          {formatDuration(analyticsData?.duration || callLog.duration)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">SIP Status Code</span>
-                        <span className="text-slate-900">{callLog.sipStatusCode || "200"}</span>
-                      </div>
                     </div>
                   </TabsContent>
                 </Tabs>

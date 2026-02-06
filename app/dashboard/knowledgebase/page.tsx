@@ -111,7 +111,7 @@ export default function KnowledgeBasePage() {
     formData.append("file", file);
 
     try {
-      const token = sessionStorage.getItem("authToken");
+      const token = localStorage.getItem("authToken");
       const res = await fetch(`${apiBase}/documents/upload`, {
         method: "POST",
         headers: {

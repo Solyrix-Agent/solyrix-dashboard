@@ -5,13 +5,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  CalendarDays,
-  Filter,
-} from "lucide-react";
-import { DateRange } from "react-date-range";
-import "react-date-range/dist/styles.css";
-import "react-date-range/dist/theme/default.css";
+import { DateRangePicker } from "@/components/date-range-picker";
 import {
   Area,
   AreaChart,
@@ -70,6 +64,30 @@ interface CallLog {
     recordingUrl: string;
     transcriptUrl: string;
   };
+  analytics?: {
+    duration?: number;
+    duration_category?: {
+      human: number;
+      agent: number;
+      silence: number;
+    };
+    events?: Record<string, number>;
+    sentiment?: {
+      positive: number;
+      negative: number;
+      neutral: number;
+      frustration: number;
+    };
+    keywords?: string[];
+    topics?: string[];
+    summary?: string;
+    timeline?: Array<{
+      timestamp: string;
+      description: string;
+    }>;
+  };
+  report?: any;
+  transcript?: any;
   createdAt: string;
 }
 
@@ -279,58 +297,6 @@ function PieChartCard({
   );
 }
 
-// --- Date Picker Component (Simplified for new UI) ---
-function DateRangePickerBtn({
-  dateRange,
-  setDateRange,
-  minDate,
-  maxDate,
-}: {
-  dateRange: [Date, Date];
-  setDateRange: (range: [Date, Date]) => void;
-  minDate: Date;
-  maxDate: Date;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <Button
-        onClick={() => setIsOpen(!isOpen)}
-        variant="outline"
-        className="bg-white"
-      >
-        <CalendarDays className="w-4 h-4 text-slate-500 mr-2" />
-        <span className="text-slate-600">
-          {dateRange[0] && dateRange[1]
-            ? `${getShortDate(dateRange[0].toISOString())} - ${getShortDate(
-              dateRange[1].toISOString()
-            )}`
-            : "Select date range"}
-        </span>
-      </Button>
-      {isOpen && (
-        <div className="absolute top-10 left-0 z-50 bg-white border border-slate-200 rounded-lg shadow-xl p-2 origin-top-left">
-          <DateRange
-            ranges={[{
-              startDate: dateRange[0] || new Date(),
-              endDate: dateRange[1] || new Date(),
-              key: 'selection'
-            }]}
-            onChange={(item: any) => setDateRange([item.selection.startDate, item.selection.endDate])}
-            minDate={minDate}
-            maxDate={maxDate}
-            rangeColors={["#2563eb"]}
-          />
-          <div className="flex justify-end p-2 border-t mt-2">
-            <Button size="sm" onClick={() => setIsOpen(false)}>Done</Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function AnalyticsDashboardPage() {
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -450,7 +416,23 @@ export default function AnalyticsDashboardPage() {
   // --- Metrics ---
   const totalCallCount = filteredLogs.length;
 
-  const totalDuration = filteredLogs.reduce((acc, l) => acc + l.duration, 0);
+  const totalDuration = filteredLogs.reduce((acc, l) => {
+    // Prefer analytics duration if available, fallback to log duration
+    const duration = l.analytics?.duration ?? l.duration;
+    return acc + duration;
+  }, 0);
+
+  const totalAgentDuration = filteredLogs.reduce((acc, l) => {
+    return acc + (l.analytics?.duration_category?.agent ?? 0);
+  }, 0);
+
+  const totalHumanDuration = filteredLogs.reduce((acc, l) => {
+    return acc + (l.analytics?.duration_category?.human ?? 0);
+  }, 0);
+
+  const totalSilenceDuration = filteredLogs.reduce((acc, l) => {
+    return acc + (l.analytics?.duration_category?.silence ?? 0);
+  }, 0);
 
   const uniqueUsers = (() => {
     const allNumbers = new Set<string>();
@@ -517,15 +499,127 @@ export default function AnalyticsDashboardPage() {
 
 
   // Placeholder data for new UI sections not yet supported by API
-  const placeholderDisconnect = [
-    { name: "Agent hangup", value: 30 },
-    { name: "User hangup", value: 70 },
-  ];
-  const placeholderSentiment = [
-    { name: "Positive", value: 1 },
-    { name: "Neutral", value: 2 },
-    { name: "Negative", value: 0 },
-  ];
+  const placeholderDisconnect = useMemo(() => {
+    // Extract disconnect reasons from analytics reports
+    const disconnectReasons: Record<string, number> = {};
+    
+    filteredLogs.forEach((log) => {
+      if (log.report && log.report.events) {
+        const closeEvent = log.report.events.find((e: any) => e.type === "close");
+        if (closeEvent?.reason) {
+          const reason = closeEvent.reason.replace(/_/g, " ");
+          disconnectReasons[reason] = (disconnectReasons[reason] || 0) + 1;
+        }
+      }
+    });
+
+    // If no data, return placeholder
+    if (Object.keys(disconnectReasons).length === 0) {
+      return [
+        { name: "Agent hangup", value: 30 },
+        { name: "User hangup", value: 70 },
+      ];
+    }
+
+    return Object.entries(disconnectReasons).map(([name, value]) => ({
+      name: name.charAt(0).toUpperCase() + name.slice(1),
+      value,
+    }));
+  }, [filteredLogs]);
+
+  const placeholderSentiment = useMemo(() => {
+    // Aggregate sentiment data from all calls
+    const totalSentiment = {
+      positive: 0,
+      neutral: 0,
+      negative: 0,
+      frustration: 0,
+    };
+    
+    let callsWithSentiment = 0;
+    
+    filteredLogs.forEach((log) => {
+      if (log.analytics?.sentiment) {
+        totalSentiment.positive += log.analytics.sentiment.positive;
+        totalSentiment.neutral += log.analytics.sentiment.neutral;
+        totalSentiment.negative += log.analytics.sentiment.negative;
+        totalSentiment.frustration += log.analytics.sentiment.frustration;
+        callsWithSentiment++;
+      }
+    });
+
+    // Average the sentiment if we have data
+    if (callsWithSentiment > 0) {
+      return [
+        { name: "Positive", value: Math.round((totalSentiment.positive / callsWithSentiment) * 100) },
+        { name: "Neutral", value: Math.round((totalSentiment.neutral / callsWithSentiment) * 100) },
+        { name: "Negative", value: Math.round((totalSentiment.negative / callsWithSentiment) * 100) },
+        { name: "Frustration", value: Math.round((totalSentiment.frustration / callsWithSentiment) * 100) },
+      ].filter(item => item.value > 0);
+    }
+
+    // Fallback to placeholder
+    return [
+      { name: "Positive", value: 1 },
+      { name: "Neutral", value: 2 },
+      { name: "Negative", value: 0 },
+    ];
+  }, [filteredLogs]);
+
+  // New metrics from analytics
+  const durationBreakdown = useMemo(() => {
+    const totalBreakdown = {
+      agent: 0,
+      human: 0,
+      silence: 0,
+    };
+    
+    let callsWithBreakdown = 0;
+    
+    filteredLogs.forEach((log) => {
+      if (log.analytics?.duration_category) {
+        totalBreakdown.agent += log.analytics.duration_category.agent;
+        totalBreakdown.human += log.analytics.duration_category.human;
+        totalBreakdown.silence += log.analytics.duration_category.silence;
+        callsWithBreakdown++;
+      }
+    });
+
+    if (callsWithBreakdown > 0) {
+      return [
+        { name: "Agent", value: Math.round(totalBreakdown.agent) },
+        { name: "Human", value: Math.round(totalBreakdown.human) },
+        { name: "Silence", value: Math.round(totalBreakdown.silence) },
+      ];
+    }
+
+    return [];
+  }, [filteredLogs]);
+
+  const eventScores = useMemo(() => {
+    const totalEvents: Record<string, number> = {};
+    let callsWithEvents = 0;
+    
+    filteredLogs.forEach((log) => {
+      if (log.analytics?.events) {
+        Object.entries(log.analytics.events).forEach(([key, value]) => {
+          totalEvents[key] = (totalEvents[key] || 0) + (value as number);
+        });
+        callsWithEvents++;
+      }
+    });
+
+    if (callsWithEvents > 0) {
+      return Object.entries(totalEvents)
+        .map(([name, value]) => ({
+          name: name.charAt(0).toUpperCase() + name.slice(1),
+          value: Math.round((value / callsWithEvents) * 100),
+        }))
+        .filter(item => item.value > 0);
+    }
+
+    return [];
+  }, [filteredLogs]);
 
   return (
     <div className="w-full min-h-0">
@@ -539,31 +633,12 @@ export default function AnalyticsDashboardPage() {
               </div>
             </div>
             <div className="flex flex-row justify-between items-center flex-wrap gap-2">
-              <div className="flex flex-row flex-wrap gap-3">
-                <DateRangePickerBtn
-                  dateRange={dateRange}
-                  setDateRange={setDateRange}
-                  minDate={minDate}
-                  maxDate={maxDate}
-                />
-
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    const min = new Date(Math.min(...allDates.map(d => d.getTime())));
-                    const max = new Date(Math.max(...allDates.map(d => d.getTime())));
-                    if (!isNaN(min.getTime())) {
-                      setDateRange([min, max]);
-                    }
-                  }}
-                  className="text-slate-600 hover:text-white"
-                >
-                  Reset
-                </Button>
-
-              </div>
-
-
+              <DateRangePicker
+                dateRange={dateRange}
+                onDateRangeChange={setDateRange}
+                minDate={minDate}
+                maxDate={maxDate}
+              />
             </div>
           </div>
 
@@ -587,19 +662,12 @@ export default function AnalyticsDashboardPage() {
                   className="flex-1 min-w-[200px]"
                 />
                 <MetricCard
-                  title="Call Duration"
-                  subtitle="All agents"
+                  title="Total Duration"
+                  subtitle="All calls"
                   value={formatDurationHMS(totalDuration)}
                   loading={isLoading}
                   className="flex-1 min-w-[200px]"
                 />
-                {/* <MetricCard
-                  title="Call Latency"
-                  subtitle="All agents"
-                  value="792ms" // Mock
-                  loading={isLoading}
-                  className="flex-1 min-w-[200px]"
-                /> */}
                 <MetricCard
                   title="Busy Calls"
                   subtitle="All agents"
@@ -641,25 +709,25 @@ export default function AnalyticsDashboardPage() {
                   title="Call Successful"
                   subtitle="All agents"
                   data={callCompletionStats}
-                  colors={["#50CEFB", "#6895FF"]} // Success, Unsuccess
+                  colors={["#10b981", "#ef4444"]} // Success (green), Unsuccess (red)
                   loading={isLoading}
                   className="flex-1 min-w-[300px]"
                 />
 
-                {/* <PieChartCard
-                    title="Disconnection Reason"
-                    subtitle="All agents"
-                    data={placeholderDisconnect}
-                    colors={["#6895FF", "#50CEFB"]}
-                    loading={isLoading}
-                    className="flex-1 min-w-[300px]"
-                  /> */}
+                <PieChartCard
+                  title="Disconnection Reason"
+                  subtitle="All agents"
+                  data={placeholderDisconnect}
+                  colors={["#6895FF", "#50CEFB", "#935AF6", "#10b981"]}
+                  loading={isLoading}
+                  className="flex-1 min-w-[300px]"
+                />
 
                 <PieChartCard
                   title="User Sentiment"
                   subtitle="All agents"
                   data={placeholderSentiment}
-                  colors={["#6895FF", "#50CEFB", "#935AF6"]}
+                  colors={["#10b981", "#64748b", "#ef4444", "#f97316"]} // Positive (green), Neutral (gray), Negative (red), Frustration (orange)
                   loading={isLoading}
                   className="flex-1 min-w-[300px]"
                 />
@@ -672,6 +740,28 @@ export default function AnalyticsDashboardPage() {
                   loading={isLoading}
                   className="flex-1 min-w-[300px]"
                 />
+
+                {durationBreakdown.length > 0 && (
+                  <PieChartCard
+                    title="Call Duration Breakdown"
+                    subtitle="Agent, Human, Silence"
+                    data={durationBreakdown}
+                    colors={["#10b981", "#8b5cf6", "#64748b"]} // Agent (green), Human (purple), Silence (gray)
+                    loading={isLoading}
+                    className="flex-1 min-w-[300px]"
+                  />
+                )}
+
+                {eventScores.length > 0 && (
+                  <PieChartCard
+                    title="Event Scores"
+                    subtitle="Conversation patterns"
+                    data={eventScores}
+                    colors={["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"]} // Multiple colors for events
+                    loading={isLoading}
+                    className="flex-1 min-w-[300px]"
+                  />
+                )}
               </div>
             </div>
           </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Calendar, Layers, Plus, Phone } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Layers, Plus, Phone } from 'lucide-react';
 import { CreateBatchCallModal } from '@/components/create-batch-call-modal';
 import { Button } from '@/components/ui/button';
+import { DateRangePicker } from '@/components/date-range-picker';
 import {
     Dialog,
     DialogContent,
@@ -54,6 +55,18 @@ export default function BatchCallPage() {
     const [isFetching, setIsFetching] = useState(true); // Used for initial data load
     const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
+    const [dateRange, setDateRange] = useState<[Date, Date]>(() => {
+        const stored = localStorage.getItem("batchCallDateRange");
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                return [new Date(parsed[0]), new Date(parsed[1])];
+            } catch {
+                return [new Date(), new Date()];
+            }
+        }
+        return [new Date(), new Date()];
+    });
 
     const fetchBatchCalls = async () => {
         try {
@@ -151,6 +164,51 @@ export default function BatchCallPage() {
         fetchAgents();
         fetchTrunks();
     }, []);
+
+    // Calculate min and max dates from batch calls
+    const { minDate, maxDate } = useMemo(() => {
+        if (batchCalls.length === 0) {
+            return { minDate: new Date(), maxDate: new Date() };
+        }
+        const dates = batchCalls.map(batch => new Date(batch.createdAt));
+        return {
+            minDate: new Date(Math.min(...dates.map(d => d.getTime()))),
+            maxDate: new Date(Math.max(...dates.map(d => d.getTime())))
+        };
+    }, [batchCalls]);
+
+    // Initialize date range once data is loaded
+    useEffect(() => {
+        const stored = localStorage.getItem("batchCallDateRange");
+        if (!stored && batchCalls.length > 0) {
+            setDateRange([minDate, maxDate]);
+        }
+    }, [batchCalls, minDate, maxDate]);
+
+    // Persist date range changes
+    useEffect(() => {
+        if (dateRange[0] && dateRange[1]) {
+            localStorage.setItem("batchCallDateRange", JSON.stringify([
+                dateRange[0].toISOString(),
+                dateRange[1].toISOString()
+            ]));
+        }
+    }, [dateRange]);
+
+    // Filter batch calls by date range
+    const filteredBatchCalls = useMemo(() => {
+        if (!dateRange[0] || !dateRange[1]) return batchCalls;
+        
+        const start = new Date(dateRange[0]);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(dateRange[1]);
+        end.setHours(23, 59, 59, 999);
+
+        return batchCalls.filter(batch => {
+            const batchDate = new Date(batch.createdAt);
+            return batchDate >= start && batchDate <= end;
+        });
+    }, [batchCalls, dateRange]);
 
     const formatDate = (dateString: string) => {
         if (!dateString) return '-';
@@ -252,12 +310,12 @@ export default function BatchCallPage() {
             <div className="flex h-full flex-grow flex-col gap-4">
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-row items-start justify-between">
-                        <div className="flex gap-2">
-                            <Button>
-                                <Calendar className="w-5 h-5 text-icon-sub-600" />
-                                <span className="text-text-sub-600">Date Range</span>
-                            </Button>
-                        </div>
+                        <DateRangePicker
+                            dateRange={dateRange}
+                            onDateRangeChange={setDateRange}
+                            minDate={minDate}
+                            maxDate={maxDate}
+                        />
                         <div className="flex flex-row gap-2">
                             <Button
                                 onClick={() => setIsCallModalOpen(true)}
@@ -299,12 +357,12 @@ export default function BatchCallPage() {
                                     <tr>
                                         <td colSpan={7} className="p-4 text-center text-red-600">Error: {error}</td>
                                     </tr>
-                                ) : batchCalls.length === 0 ? (
+                                ) : filteredBatchCalls.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="p-4 text-center text-text-sub-600">No batch calls found</td>
+                                        <td colSpan={7} className="p-4 text-center text-text-sub-600">No batch calls found for selected date range</td>
                                     </tr>
                                 ) : (
-                                    batchCalls.map((batch) => (
+                                    filteredBatchCalls.map((batch) => (
                                         <tr key={batch.id} className="border-b transition-colors data-[state=selected]:bg-muted group cursor-pointer hover:bg-white">
                                             <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                                                 <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">{batch.batchName}</div>

@@ -2,8 +2,9 @@
 
 import { CallLogDetailPanel } from "@/components/call-log-detail-panel";
 import { Button } from "@/components/ui/button";
-import { Calendar, Filter, History, Upload } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import { DateRangePicker } from "@/components/date-range-picker";
+import { History, Upload } from "lucide-react";
+import React, { useEffect, useState, useMemo } from "react";
 
 interface CallLog {
   id: string;
@@ -13,11 +14,25 @@ interface CallLog {
   roomname: string;
   sipStatus?: string;
   sipStatusCode?: number;
+  transcript: any;
+  report: any;
+  analytics?: {
+    duration?: number;
+    duration_category?: {
+      human: number;
+      agent: number;
+      silence: number;
+    };
+    events?: Record<string, number>;
+    sentiment?: {
+      positive: number;
+      negative: number;
+      neutral: number;
+      frustration: number;
+    };
+  };
   metadata: {
-    reportUrl: string;
-    analyticsUrl: string;
     recordingUrl: string;
-    transcriptUrl: string;
   };
   createdAt: string;
 }
@@ -27,6 +42,18 @@ export default function CallLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCallLog, setSelectedCallLog] = useState<CallLog | null>(null);
+  const [dateRange, setDateRange] = useState<[Date, Date]>(() => {
+    const stored = localStorage.getItem("callLogsDateRange");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        return [new Date(parsed[0]), new Date(parsed[1])];
+      } catch {
+        return [new Date(), new Date()];
+      }
+    }
+    return [new Date(), new Date()];
+  });
 
   useEffect(() => {
     const fetchCallLogs = async () => {
@@ -65,6 +92,51 @@ export default function CallLogsPage() {
     fetchCallLogs();
   }, []);
 
+  // Calculate min and max dates from call logs
+  const { minDate, maxDate } = useMemo(() => {
+    if (callLogs.length === 0) {
+      return { minDate: new Date(), maxDate: new Date() };
+    }
+    const dates = callLogs.map(log => new Date(log.createdAt));
+    return {
+      minDate: new Date(Math.min(...dates.map(d => d.getTime()))),
+      maxDate: new Date(Math.max(...dates.map(d => d.getTime())))
+    };
+  }, [callLogs]);
+
+  // Initialize date range once data is loaded
+  useEffect(() => {
+    const stored = localStorage.getItem("callLogsDateRange");
+    if (!stored && callLogs.length > 0) {
+      setDateRange([minDate, maxDate]);
+    }
+  }, [callLogs, minDate, maxDate]);
+
+  // Persist date range changes
+  useEffect(() => {
+    if (dateRange[0] && dateRange[1]) {
+      localStorage.setItem("callLogsDateRange", JSON.stringify([
+        dateRange[0].toISOString(),
+        dateRange[1].toISOString()
+      ]));
+    }
+  }, [dateRange]);
+
+  // Filter logs by date range
+  const filteredLogs = useMemo(() => {
+    if (!dateRange[0] || !dateRange[1]) return callLogs;
+    
+    const start = new Date(dateRange[0]);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(dateRange[1]);
+    end.setHours(23, 59, 59, 999);
+
+    return callLogs.filter(log => {
+      const logDate = new Date(log.createdAt);
+      return logDate >= start && logDate <= end;
+    });
+  }, [callLogs, dateRange]);
+
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
@@ -97,7 +169,7 @@ export default function CallLogsPage() {
   };
 
   const handleExport = () => {
-    if (callLogs.length === 0) {
+    if (filteredLogs.length === 0) {
       return;
     }
 
@@ -109,11 +181,15 @@ export default function CallLogsPage() {
       'Destination',
       'Duration (seconds)',
       'Duration (formatted)',
+      'SIP Status',
+      'SIP Status Code',
       'Recording URL',
-      'Transcript URL'
+      'Has Transcript',
+      'Has Report',
+      'Has Analytics'
     ];
 
-    const rows = callLogs.map(log => [
+    const rows = filteredLogs.map(log => [
       formatDate(log.createdAt),
       log.id,
       log.roomname,
@@ -121,8 +197,12 @@ export default function CallLogsPage() {
       log.destination,
       log.duration,
       formatDuration(log.duration),
+      log.sipStatus || '',
+      log.sipStatusCode || '',
       log.metadata.recordingUrl || '',
-      log.metadata.transcriptUrl || ''
+      Object.keys(log.transcript || {}).length > 0 ? 'Yes' : 'No',
+      Object.keys(log.report || {}).length > 0 ? 'Yes' : 'No',
+      Object.keys(log.analytics || {}).length > 0 ? 'Yes' : 'No'
     ]);
 
     const csvContent = [
@@ -150,10 +230,10 @@ export default function CallLogsPage() {
   };
 
   return (
-    <div className="flex h-full w-full flex-1 gap-0 overflow-hidden">
+    <div className="flex h-full w-full flex-1 gap-4 overflow-hidden">
       {/* Table Section - contracts when panel is open */}
       <div
-        className={`flex flex-col rounded-md bg-white px-5 py-4 border border-slate-200 transition-all duration-300 ease-in-out overflow-hidden ${selectedCallLog ? "w-[55%]" : "w-full"
+        className={`flex flex-col rounded-lg bg-white px-6 py-5 border border-slate-200 shadow-sm transition-all duration-300 ease-in-out overflow-hidden ${selectedCallLog ? "w-[55%]" : "w-full"
           }`}
       >
         {/* Header Section */}
@@ -165,52 +245,38 @@ export default function CallLogsPage() {
         </div>
 
         {/* Metrics Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="p-4 rounded-lg border border-slate-200 bg-white">
-            <p className="text-sm font-medium text-text-sub-600">Total Calls</p>
-            <p className="text-2xl font-semibold text-text-strong-950 mt-1">
-              {loading ? "..." : callLogs.length}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 gap-4 mb-5">
+          <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 shadow-sm">
+            <p className="text-sm font-medium text-slate-600">Total Calls</p>
+            <p className="text-2xl font-semibold text-slate-900 mt-1">
+              {loading ? "..." : filteredLogs.length}
             </p>
           </div>
-          <div className="p-4 rounded-lg border border-slate-200 bg-white">
-            <p className="text-sm font-medium text-text-sub-600">Total Minutes</p>
-            <p className="text-2xl font-semibold text-text-strong-950 mt-1">
+          <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 shadow-sm">
+            <p className="text-sm font-medium text-slate-600">Total Duration</p>
+            <p className="text-2xl font-semibold text-slate-900 mt-1">
               {loading
                 ? "..."
-                : Math.round(callLogs.reduce((acc, log) => acc + log.duration, 0) / 60)}
-            </p>
-          </div>
-          <div className="p-4 rounded-lg border border-slate-200 bg-white">
-            <p className="text-sm font-medium text-text-sub-600">Total Duration</p>
-            <p className="text-2xl font-semibold text-text-strong-950 mt-1">
-              {loading
-                ? "..."
-                : formatDuration(callLogs.reduce((acc, log) => acc + log.duration, 0))}
+                : formatDuration(filteredLogs.reduce((acc, log) => acc + (log.analytics?.duration ?? log.duration), 0))}
             </p>
           </div>
         </div>
 
         {/* Toolbar Section */}
         <div className="flex h-full flex-grow flex-col gap-4">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-row items-start justify-between">
-              <div className="flex gap-2">
-                <Button>
-                  <Calendar className="w-5 h-5 text-icon-sub-600" />
-                  <span className="text-text-sub-600">Date Range</span>
-                </Button>
-                <Button>
-                  <Filter className="w-5 h-5 text-icon-sub-600" />
-                  <div className="text-sm font-medium leading-normal text-text-sub-600">
-                    Filter
-                  </div>
-                </Button>
-              </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-row items-center justify-between">
+              <DateRangePicker
+                dateRange={dateRange}
+                onDateRangeChange={setDateRange}
+                minDate={minDate}
+                maxDate={maxDate}
+              />
               <div className="flex flex-row gap-2">
                 <Button
                   className="px-0"
                   onClick={handleExport}
-                  disabled={loading || callLogs.length === 0}
+                  disabled={loading || filteredLogs.length === 0}
                 >
                   <div className="flex gap-1 border-r border-stroke-soft-200 p-2">
                     <Upload className="w-5 h-5 text-text-strong-950" />
@@ -244,18 +310,8 @@ export default function CallLogsPage() {
                       Destination
                     </td>
                     <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
-                      SIP Status Code
+                      SIP Status
                     </td>
-                    {!selectedCallLog && (
-                      <>
-                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
-                          Recording
-                        </td>
-                        <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 whitespace-nowrap bg-slate-50 text-sm font-normal leading-tight text-text-sub-600">
-                          Transcript
-                        </td>
-                      </>
-                    )}
                   </tr>
                 </thead>
                 <tbody className="[&_tr:last-child]:border-0">
@@ -271,14 +327,14 @@ export default function CallLogsPage() {
                         Error: {error}
                       </td>
                     </tr>
-                  ) : callLogs.length === 0 ? (
+                  ) : filteredLogs.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="p-4 text-center text-text-sub-600">
-                        No call logs found
+                        No call logs found for selected date range
                       </td>
                     </tr>
                   ) : (
-                    callLogs.map((log) => (
+                    filteredLogs.map((log) => (
                       <tr
                         key={log.id}
                         onClick={() => handleRowClick(log)}
@@ -311,43 +367,9 @@ export default function CallLogsPage() {
                         </td>
                         <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
                           <div className="text-sm font-normal leading-tight line-clamp-1 whitespace-nowrap text-text-sub-600">
-                            {log.sipStatusCode || '200'}
+                            {log.sipStatus || (log.sipStatusCode ? `${log.sipStatusCode}` : '-')}
                           </div>
                         </td>
-                        {!selectedCallLog && (
-                          <>
-                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                              {log.metadata.recordingUrl ? (
-                                <a
-                                  href={log.metadata.recordingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-sm font-normal text-blue-600 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  View
-                                </a>
-                              ) : (
-                                <span className="text-sm text-text-sub-600">-</span>
-                              )}
-                            </td>
-                            <td className="p-4 align-middle [&:has([role=checkbox])]:pr-0 min-w-32 py-4 pl-3 pr-5">
-                              {log.metadata.transcriptUrl ? (
-                                <a
-                                  href={log.metadata.transcriptUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-sm font-normal text-blue-600 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  View
-                                </a>
-                              ) : (
-                                <span className="text-sm text-text-sub-600">-</span>
-                              )}
-                            </td>
-                          </>
-                        )}
                       </tr>
                     ))
                   )}
@@ -364,10 +386,12 @@ export default function CallLogsPage() {
           }`}
       >
         {selectedCallLog && (
-          <CallLogDetailPanel
-            callLog={selectedCallLog}
-            onClose={handleClosePanel}
-          />
+          <div className="h-full rounded-lg bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <CallLogDetailPanel
+              callLog={selectedCallLog}
+              onClose={handleClosePanel}
+            />
+          </div>
         )}
       </div>
     </div>
