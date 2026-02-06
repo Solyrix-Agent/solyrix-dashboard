@@ -1,0 +1,197 @@
+{
+  "items": [
+    {
+      "id": "item_e0358463f0f4",
+      "type": "agent_handoff",
+      "new_agent_id": "default_agent"
+    },
+    {
+      "id": "item_672f9881aa5f",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[happy] Hello sir, welcome to Pizzabell, what would you like to order today?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "tts_node_ttfb": 1.0844449170399457
+      }
+    },
+    {
+      "id": "item_af45406ed342",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "I would like to order a large burger."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.9980469,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036186.4077692,
+        "stopped_speaking_at": 1770036188.5563571,
+        "transcription_delay": 0.46135497093200684,
+        "end_of_turn_delay": 0.5899820327758789,
+        "on_user_turn_completed_delay": 1.4998950064182281e-06
+      }
+    },
+    {
+      "id": "item_6598ce7ad6a9",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[sad] Uhh, I am extremely sorry sir, but we don't have burgers. We only have pizzas."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036190.622315,
+        "stopped_speaking_at": 1770036198.544485,
+        "llm_node_ttft": 1.0998662919737399,
+        "tts_node_ttfb": 0.5016740000573918,
+        "e2e_latency": 2.06595778465271
+      }
+    },
+    {
+      "id": "item_f1c6472a083e",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Okay. Then a large pizza."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.9838867,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036200.608566,
+        "stopped_speaking_at": 1770036202.00785,
+        "transcription_delay": 0.5007779598236084,
+        "end_of_turn_delay": 0.6069190502166748,
+        "on_user_turn_completed_delay": 1.3330718502402306e-06
+      }
+    },
+    {
+      "id": "item_7fd2d3de45b3",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[happy] Okay, uhh, a large pizza. Which one would you like to have, sir? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036204.077237,
+        "stopped_speaking_at": 1770036212.738849,
+        "llm_node_ttft": 1.0293443750124425,
+        "tts_node_ttfb": 0.536698125069961,
+        "e2e_latency": 2.0693869590759277
+      }
+    },
+    {
+      "id": "item_4f8492095f04",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Okay. I wanted my pizza."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.7541961699999999,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036215.207773,
+        "stopped_speaking_at": 1770036217.407153,
+        "transcription_delay": 1.2486340999603271,
+        "end_of_turn_delay": 3.0001819133758545,
+        "on_user_turn_completed_delay": 4.792003892362118e-06
+      }
+    },
+    {
+      "id": "item_9fb282596853",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[happy] Uhh, I understand you want your pizza, but could you please tell me which type you'd like? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036221.2252212,
+        "stopped_speaking_at": 1770036236.7581298,
+        "llm_node_ttft": 2.0361094580730423,
+        "tts_node_ttfb": 0.530003041960299,
+        "e2e_latency": 3.818068265914917
+      }
+    },
+    {
+      "id": "item_e51b442202b2",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Hey. Can you hear me? I want the marketing pizza."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.9771728550000001,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036231.058512,
+        "stopped_speaking_at": 1770036241.0062249,
+        "transcription_delay": 0.5149171352386475,
+        "end_of_turn_delay": 0.6447021961212158,
+        "on_user_turn_completed_delay": 1.2080417945981026e-06
+      }
+    },
+    {
+      "id": "item_3b8a8e51d0e3",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[happy] Uhh, I can hear you, sir. Did you mean the Margherita pizza?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036243.251312,
+        "stopped_speaking_at": 1770036247.3128252,
+        "llm_node_ttft": 1.213215499999933,
+        "tts_node_ttfb": 0.5131807089783251,
+        "e2e_latency": 2.245087146759033
+      }
+    },
+    {
+      "id": "item_b1f05a1d6fa0",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "No. I said mutton."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.97509766,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036249.208373,
+        "stopped_speaking_at": 1770036250.1575959,
+        "transcription_delay": 0.4005250930786133,
+        "end_of_turn_delay": 0.6391000747680664,
+        "on_user_turn_completed_delay": 3.4580007195472717e-06
+      }
+    },
+    {
+      "id": "item_3830b3110093",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "[sad] Uhh, I am really sorry, sir,"
+      ],
+      "interrupted": true,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1770036252.2321541,
+        "stopped_speaking_at": 1770036260.93939,
+        "llm_node_ttft": 1.1735613340279087,
+        "tts_node_ttfb": 0.4982359589776024,
+        "e2e_latency": 2.0745582580566406
+      }
+    }
+  ]
+}

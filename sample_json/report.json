@@ -1,0 +1,892 @@
+{
+  "job_id": "AJ_eMFSVYEh2psy",
+  "room_id": "RM_c7CehN2TqJJL",
+  "room": "room-1770036162468-w848njnc6",
+  "events": [
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "say",
+      "created_at": 1770036165.5488179
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "initializing",
+      "new_state": "listening",
+      "created_at": 1770036168.654633
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_672f9881aa5f",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Hello sir, welcome to Pizzabell, what would you like to order today?"
+        ],
+        "interrupted": false,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "tts_node_ttfb": 1.0844449170399457
+        },
+        "created_at": 1770036184.285614,
+        "hash": null
+      },
+      "created_at": 1770036184.2859368
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036186.408285
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Hi.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036186.556584
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "I would like to order",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036187.558346
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "I would like to order a large",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036188.5823731
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "I would like to order a large burger.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036189.0171342
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036189.018104
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036189.106269
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_af45406ed342",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "I would like to order a large burger."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9980469,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036186.4077692,
+          "stopped_speaking_at": 1770036188.5563571,
+          "transcription_delay": 0.46135497093200684,
+          "end_of_turn_delay": 0.5899820327758789,
+          "on_user_turn_completed_delay": 1.4998950064182281e-06
+        },
+        "created_at": 1770036189.017893,
+        "hash": null
+      },
+      "created_at": 1770036189.149309
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "thinking",
+      "created_at": 1770036189.149324
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "thinking",
+      "new_state": "speaking",
+      "created_at": 1770036190.62324
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_6598ce7ad6a9",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[sad] Uhh, I am extremely sorry sir, but we don't have burgers. We only have pizzas."
+        ],
+        "interrupted": false,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036190.622315,
+          "stopped_speaking_at": 1770036198.544485,
+          "llm_node_ttft": 1.0998662919737399,
+          "tts_node_ttfb": 0.5016740000573918,
+          "e2e_latency": 2.06595778465271
+        },
+        "created_at": 1770036189.1498392,
+        "hash": null
+      },
+      "created_at": 1770036198.544717
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036198.544873
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036200.609029
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036200.956589
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. Then",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036201.455125
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. Then a large pizza.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036202.466937
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. Then a large pizza.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036202.5080938
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036202.5089831
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036202.556103
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_f1c6472a083e",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Okay. Then a large pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9838867,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036200.608566,
+          "stopped_speaking_at": 1770036202.00785,
+          "transcription_delay": 0.5007779598236084,
+          "end_of_turn_delay": 0.6069190502166748,
+          "on_user_turn_completed_delay": 1.3330718502402306e-06
+        },
+        "created_at": 1770036202.5088232,
+        "hash": null
+      },
+      "created_at": 1770036202.615156
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "thinking",
+      "created_at": 1770036202.615175
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "thinking",
+      "new_state": "speaking",
+      "created_at": 1770036204.078028
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_7fd2d3de45b3",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Okay, uhh, a large pizza. Which one would you like to have, sir? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+        ],
+        "interrupted": false,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036204.077237,
+          "stopped_speaking_at": 1770036212.738849,
+          "llm_node_ttft": 1.0293443750124425,
+          "tts_node_ttfb": 0.536698125069961,
+          "e2e_latency": 2.0693869590759277
+        },
+        "created_at": 1770036202.6156118,
+        "hash": null
+      },
+      "created_at": 1770036212.7390342
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036212.739159
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036215.2082481
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. I don't",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036216.021207
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. I wanted my",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036217.385013
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Okay. I wanted my",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036217.389117
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036217.3898492
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036217.90852
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "pizza.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036218.623361
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "pizza.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036218.655591
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036218.6559098
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_4f8492095f04",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Okay. I wanted my pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.7541961699999999,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036215.207773,
+          "stopped_speaking_at": 1770036217.407153,
+          "transcription_delay": 1.2486340999603271,
+          "end_of_turn_delay": 3.0001819133758545,
+          "on_user_turn_completed_delay": 4.792003892362118e-06
+        },
+        "created_at": 1770036218.655854,
+        "hash": null
+      },
+      "created_at": 1770036220.4089758
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "thinking",
+      "created_at": 1770036220.409011
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "thinking",
+      "new_state": "speaking",
+      "created_at": 1770036221.226358
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036231.0590248
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036231.5086389
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036232.3086221
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036234.3112168
+    },
+    {
+      "type": "agent_false_interruption",
+      "resumed": true,
+      "created_at": 1770036234.3123798,
+      "message": null,
+      "extra_instructions": null
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_9fb282596853",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Uhh, I understand you want your pizza, but could you please tell me which type you'd like? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+        ],
+        "interrupted": false,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036221.2252212,
+          "stopped_speaking_at": 1770036236.7581298,
+          "llm_node_ttft": 2.0361094580730423,
+          "tts_node_ttfb": 0.530003041960299,
+          "e2e_latency": 3.818068265914917
+        },
+        "created_at": 1770036220.4101791,
+        "hash": null
+      },
+      "created_at": 1770036236.758315
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036236.758456
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036237.559614
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Hey.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036238.1086981
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Hey.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036238.710421
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036238.711261
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Can you hear me? I",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036239.670655
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Can you hear me? I want the marketing",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036240.6596532
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "Can you hear me? I want the marketing pizza.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036241.520708
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036241.521589
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036241.556383
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_e51b442202b2",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Hey. Can you hear me? I want the marketing pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9771728550000001,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036231.058512,
+          "stopped_speaking_at": 1770036241.0062249,
+          "transcription_delay": 0.5149171352386475,
+          "end_of_turn_delay": 0.6447021961212158,
+          "on_user_turn_completed_delay": 1.2080417945981026e-06
+        },
+        "created_at": 1770036241.5213282,
+        "hash": null
+      },
+      "created_at": 1770036241.651326
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "thinking",
+      "created_at": 1770036241.651343
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "thinking",
+      "new_state": "speaking",
+      "created_at": 1770036243.25186
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_3b8a8e51d0e3",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Uhh, I can hear you, sir. Did you mean the Margherita pizza?"
+        ],
+        "interrupted": false,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036243.251312,
+          "stopped_speaking_at": 1770036247.3128252,
+          "llm_node_ttft": 1.213215499999933,
+          "tts_node_ttfb": 0.5131807089783251,
+          "e2e_latency": 2.245087146759033
+        },
+        "created_at": 1770036241.651913,
+        "hash": null
+      },
+      "created_at": 1770036247.313039
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036247.313159
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "listening",
+      "new_state": "speaking",
+      "created_at": 1770036249.208821
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "No.",
+      "is_final": false,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036249.582329
+    },
+    {
+      "type": "user_input_transcribed",
+      "transcript": "No. I said mutton.",
+      "is_final": true,
+      "speaker_id": null,
+      "language": "en",
+      "created_at": 1770036250.5578198
+    },
+    {
+      "type": "speech_created",
+      "user_initiated": true,
+      "source": "generate_reply",
+      "created_at": 1770036250.558271
+    },
+    {
+      "type": "user_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036250.7065809
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_b1f05a1d6fa0",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "No. I said mutton."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.97509766,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036249.208373,
+          "stopped_speaking_at": 1770036250.1575959,
+          "transcription_delay": 0.4005250930786133,
+          "end_of_turn_delay": 0.6391000747680664,
+          "on_user_turn_completed_delay": 3.4580007195472717e-06
+        },
+        "created_at": 1770036250.558198,
+        "hash": null
+      },
+      "created_at": 1770036250.797272
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "listening",
+      "new_state": "thinking",
+      "created_at": 1770036250.797287
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "thinking",
+      "new_state": "speaking",
+      "created_at": 1770036252.233432
+    },
+    {
+      "type": "conversation_item_added",
+      "item": {
+        "id": "item_3830b3110093",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[sad] Uhh, I am really sorry, sir,"
+        ],
+        "interrupted": true,
+        "transcript_confidence": null,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036252.2321541,
+          "stopped_speaking_at": 1770036260.93939,
+          "llm_node_ttft": 1.1735613340279087,
+          "tts_node_ttfb": 0.4982359589776024,
+          "e2e_latency": 2.0745582580566406
+        },
+        "created_at": 1770036250.797714,
+        "hash": null
+      },
+      "created_at": 1770036260.941684
+    },
+    {
+      "type": "agent_state_changed",
+      "old_state": "speaking",
+      "new_state": "listening",
+      "created_at": 1770036260.941783
+    },
+    {
+      "type": "close",
+      "error": null,
+      "reason": "participant_disconnected",
+      "created_at": 1770036262.950469
+    }
+  ],
+  "audio_recording_path": null,
+  "audio_recording_started_at": null,
+  "options": {
+    "allow_interruptions": true,
+    "discard_audio_if_uninterruptible": true,
+    "min_interruption_duration": 0.5,
+    "min_interruption_words": 0,
+    "min_endpointing_delay": 0.5,
+    "max_endpointing_delay": 3.0,
+    "max_tool_steps": 3,
+    "user_away_timeout": 10,
+    "min_consecutive_speech_delay": 0.0,
+    "preemptive_generation": true
+  },
+  "chat_history": {
+    "items": [
+      {
+        "id": "item_e0358463f0f4",
+        "type": "agent_handoff",
+        "new_agent_id": "default_agent",
+        "created_at": 1770036165.5472178
+      },
+      {
+        "id": "item_672f9881aa5f",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Hello sir, welcome to Pizzabell, what would you like to order today?"
+        ],
+        "interrupted": false,
+        "extra": {},
+        "metrics": {
+          "tts_node_ttfb": 1.0844449170399457
+        },
+        "created_at": 1770036184.285614
+      },
+      {
+        "id": "item_af45406ed342",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "I would like to order a large burger."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9980469,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036186.4077692,
+          "stopped_speaking_at": 1770036188.5563571,
+          "transcription_delay": 0.46135497093200684,
+          "end_of_turn_delay": 0.5899820327758789,
+          "on_user_turn_completed_delay": 1.4998950064182281e-06
+        },
+        "created_at": 1770036189.017893
+      },
+      {
+        "id": "item_6598ce7ad6a9",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[sad] Uhh, I am extremely sorry sir, but we don't have burgers. We only have pizzas."
+        ],
+        "interrupted": false,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036190.622315,
+          "stopped_speaking_at": 1770036198.544485,
+          "llm_node_ttft": 1.0998662919737399,
+          "tts_node_ttfb": 0.5016740000573918,
+          "e2e_latency": 2.06595778465271
+        },
+        "created_at": 1770036189.1498392
+      },
+      {
+        "id": "item_f1c6472a083e",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Okay. Then a large pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9838867,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036200.608566,
+          "stopped_speaking_at": 1770036202.00785,
+          "transcription_delay": 0.5007779598236084,
+          "end_of_turn_delay": 0.6069190502166748,
+          "on_user_turn_completed_delay": 1.3330718502402306e-06
+        },
+        "created_at": 1770036202.5088232
+      },
+      {
+        "id": "item_7fd2d3de45b3",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Okay, uhh, a large pizza. Which one would you like to have, sir? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+        ],
+        "interrupted": false,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036204.077237,
+          "stopped_speaking_at": 1770036212.738849,
+          "llm_node_ttft": 1.0293443750124425,
+          "tts_node_ttfb": 0.536698125069961,
+          "e2e_latency": 2.0693869590759277
+        },
+        "created_at": 1770036202.6156118
+      },
+      {
+        "id": "item_4f8492095f04",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Okay. I wanted my pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.7541961699999999,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036215.207773,
+          "stopped_speaking_at": 1770036217.407153,
+          "transcription_delay": 1.2486340999603271,
+          "end_of_turn_delay": 3.0001819133758545,
+          "on_user_turn_completed_delay": 4.792003892362118e-06
+        },
+        "created_at": 1770036218.655854
+      },
+      {
+        "id": "item_9fb282596853",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Uhh, I understand you want your pizza, but could you please tell me which type you'd like? We have Margherita, Pepperoni, Veggie, BBQ Chicken, and Hawaiian."
+        ],
+        "interrupted": false,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036221.2252212,
+          "stopped_speaking_at": 1770036236.7581298,
+          "llm_node_ttft": 2.0361094580730423,
+          "tts_node_ttfb": 0.530003041960299,
+          "e2e_latency": 3.818068265914917
+        },
+        "created_at": 1770036220.4101791
+      },
+      {
+        "id": "item_e51b442202b2",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "Hey. Can you hear me? I want the marketing pizza."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.9771728550000001,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036231.058512,
+          "stopped_speaking_at": 1770036241.0062249,
+          "transcription_delay": 0.5149171352386475,
+          "end_of_turn_delay": 0.6447021961212158,
+          "on_user_turn_completed_delay": 1.2080417945981026e-06
+        },
+        "created_at": 1770036241.5213282
+      },
+      {
+        "id": "item_3b8a8e51d0e3",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[happy] Uhh, I can hear you, sir. Did you mean the Margherita pizza?"
+        ],
+        "interrupted": false,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036243.251312,
+          "stopped_speaking_at": 1770036247.3128252,
+          "llm_node_ttft": 1.213215499999933,
+          "tts_node_ttfb": 0.5131807089783251,
+          "e2e_latency": 2.245087146759033
+        },
+        "created_at": 1770036241.651913
+      },
+      {
+        "id": "item_b1f05a1d6fa0",
+        "type": "message",
+        "role": "user",
+        "content": [
+          "No. I said mutton."
+        ],
+        "interrupted": false,
+        "transcript_confidence": 0.97509766,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036249.208373,
+          "stopped_speaking_at": 1770036250.1575959,
+          "transcription_delay": 0.4005250930786133,
+          "end_of_turn_delay": 0.6391000747680664,
+          "on_user_turn_completed_delay": 3.4580007195472717e-06
+        },
+        "created_at": 1770036250.558198
+      },
+      {
+        "id": "item_3830b3110093",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          "[sad] Uhh, I am really sorry, sir,"
+        ],
+        "interrupted": true,
+        "extra": {},
+        "metrics": {
+          "started_speaking_at": 1770036252.2321541,
+          "stopped_speaking_at": 1770036260.93939,
+          "llm_node_ttft": 1.1735613340279087,
+          "tts_node_ttfb": 0.4982359589776024,
+          "e2e_latency": 2.0745582580566406
+        },
+        "created_at": 1770036250.797714
+      }
+    ]
+  },
+  "timestamp": 1770036280.198601
+}

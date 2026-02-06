@@ -1,0 +1,75 @@
+{
+  "id": 1770036162,
+  "duration": 97.4,
+  "duration_category": {
+    "human": 16.64,
+    "agent": 46.98,
+    "silence": 33.78
+  },
+  "events": {
+    "interrogation": 0.7,
+    "negotiation": 0.6,
+    "objection": 0.8,
+    "explanation": 0.5
+  },
+  "sentiment": {
+    "positive": 0.1,
+    "negative": 0.3,
+    "neutral": 0.2,
+    "frustration": 0.7
+  },
+  "keywords": [
+    "Pizzabell",
+    "burger",
+    "pizza",
+    "Margherita",
+    "mutton",
+    "menu",
+    "unavailable"
+  ],
+  "topics": [
+    "Food Ordering",
+    "Menu Availability",
+    "Communication Issues",
+    "Speech Recognition Errors"
+  ],
+  "summary": "A customer contacted Pizzabell to order a large burger but was informed by the AI assistant that only pizzas were available. The customer agreed to order a large pizza instead. Communication difficulties arose regarding the specific topping; the customer requested 'mutton' (initially transcribed as 'marketing'), which the agent attempted to clarify as 'Margherita'. The customer corrected the agent, but the call disconnected as the agent began to apologize for the unavailability or misunderstanding.",
+  "timeline": [
+    {
+      "timestamp": "1770036184.285614",
+      "description": "Agent greets the user and asks for their order."
+    },
+    {
+      "timestamp": "1770036189.017893",
+      "description": "User attempts to order a large burger."
+    },
+    {
+      "timestamp": "1770036189.149839",
+      "description": "Agent informs the user that burgers are unavailable and offers pizzas."
+    },
+    {
+      "timestamp": "1770036202.508823",
+      "description": "User agrees to switch the order to a large pizza."
+    },
+    {
+      "timestamp": "1770036202.615611",
+      "description": "Agent lists available pizza toppings (Margherita, Pepperoni, etc.)."
+    },
+    {
+      "timestamp": "1770036241.521328",
+      "description": "User expresses frustration ('Can you hear me?') and requests a 'marketing' (mutton) pizza."
+    },
+    {
+      "timestamp": "1770036241.651913",
+      "description": "Agent asks for clarification, suggesting 'Margherita'."
+    },
+    {
+      "timestamp": "1770036250.558198",
+      "description": "User corrects the agent, specifying 'mutton'."
+    },
+    {
+      "timestamp": "1770036262.950469",
+      "description": "Call disconnects unexpectedly while the agent is apologizing."
+    }
+  ]
+}
